@@ -431,4 +431,34 @@ describe('WorkflowExecutionsCard', () => {
 
 		expect(getByTestId('execution-time').textContent?.trim()).toBe('Oct 27, 11:20:28 GMT+1');
 	});
+
+	describe('run by', () => {
+		const renderWithRunBy = (runBy?: unknown) =>
+			renderComponent({
+				props: {
+					execution: {
+						id: '1',
+						mode: 'trigger',
+						status: 'success',
+						runBy,
+					} as unknown as ExecutionSummary,
+					workflowPermissions: { execute: true },
+				},
+			});
+
+		test('shows who started the execution', () => {
+			const { getByTestId } = renderWithRunBy({ kind: 'agent', agent: { status: 'deleted' } });
+
+			expect(getByTestId('execution-run-by-avatar')).toHaveAttribute(
+				'aria-label',
+				'Run by a deleted agent',
+			);
+		});
+
+		test('shows nothing when n8n does not know who started the execution', () => {
+			const { queryByTestId } = renderWithRunBy(undefined);
+
+			expect(queryByTestId('execution-run-by-avatar')).not.toBeInTheDocument();
+		});
+	});
 });
