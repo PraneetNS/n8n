@@ -29,7 +29,13 @@ import ExecutionStopAllText from '../ExecutionStopAllText.vue';
 import ExecutionsSelfHealingButton from './ExecutionsSelfHealingButton.vue';
 import GlobalExecutionsListItem from './GlobalExecutionsListItem.vue';
 
-import { N8nButton, N8nCheckbox, N8nSelectedItemsInfo, N8nTableBase } from '@n8n/design-system';
+import {
+	N8nButton,
+	N8nCheckbox,
+	N8nSelectedItemsInfo,
+	N8nSwitch,
+	N8nTableBase,
+} from '@n8n/design-system';
 import { ElSkeletonItem } from 'element-plus';
 
 const props = withDefaults(
@@ -84,6 +90,16 @@ const selectedCount = computed(() => {
 	return Object.keys(selectedItems.value).length;
 });
 
+// Offer to extend the selection beyond the loaded rows only when more executions exist.
+// `total` can be an estimate on large instances, so the cursor-based `hasMoreExecutions` decides.
+const showSelectAllExisting = computed(
+	() =>
+		allVisibleSelected.value &&
+		!allExistingSelected.value &&
+		props.total > 0 &&
+		executionsStore.hasMoreExecutions,
+);
+
 const workflows = computed<IWorkflowDb[]>(() => {
 	return [
 		{
@@ -136,10 +152,10 @@ watch(
 	},
 );
 
-function handleCheckAllExistingChange() {
-	allExistingSelected.value = !allExistingSelected.value;
-	allVisibleSelected.value = !allExistingSelected.value;
-	handleCheckAllVisibleChange();
+function handleSelectAllExisting() {
+	allExistingSelected.value = true;
+	allVisibleSelected.value = true;
+	selectAllVisibleExecutions();
 }
 
 function handleCheckAllVisibleChange() {
@@ -174,6 +190,9 @@ async function handleDeleteSelected() {
 		i18n.baseText('executionsList.confirmMessage.message', {
 			interpolate: { count: selectedCount.value.toString() },
 		}),
+		allExistingSelected.value &&
+			executionsStore.hasMoreExecutions &&
+			i18n.baseText('executionsList.confirmMessage.includesNotLoaded'),
 	]
 		.filter(Boolean)
 		.join(' ');
@@ -278,7 +297,12 @@ function adjustSelectionAfterMoreItemsLoaded() {
 	if (allExistingSelected.value) {
 		allVisibleSelected.value = true;
 		selectAllVisibleExecutions();
+		return;
 	}
+	// Newly loaded rows are not selected, so the header checkbox must not stay ticked.
+	allVisibleSelected.value =
+		props.executions.length > 0 &&
+		props.executions.every((execution) => selectedItems.value[execution.id]);
 }
 
 async function retrySavedExecution(execution: ExecutionSummary) {
@@ -394,10 +418,10 @@ const goToUpgrade = () => {
 				:is-initial-load="!executionsStore.initialLoadComplete"
 				@go-to-upgrade="goToUpgrade"
 			/>
-			<N8nCheckbox
+			<N8nSwitch
 				v-else
 				v-model="autoRefresh"
-				data-test-id="execution-auto-refresh-checkbox"
+				data-test-id="execution-auto-refresh-switch"
 				:label="i18n.baseText('executionsList.autoRefresh')"
 				@update:model-value="onAutoRefreshToggle"
 			/>
@@ -416,24 +440,6 @@ const goToUpgrade = () => {
 			<div :class="$style.execTable">
 				<N8nTableBase>
 					<thead>
-						<tr v-if="allVisibleSelected && total > 0">
-							<th style="width: 50px">
-								<N8nCheckbox
-									:model-value="allExistingSelected"
-									data-test-id="select-all-executions-checkbox"
-									class="mb-0"
-									@update:model-value="handleCheckAllExistingChange"
-								/>
-							</th>
-							<th colspan="9">
-								{{
-									i18n.baseText('executionsList.selectAll', {
-										adjustToNumber: total,
-										interpolate: { count: `${total}` },
-									})
-								}}
-							</th>
-						</tr>
 						<tr>
 							<th style="width: 50px">
 								<N8nCheckbox
@@ -523,7 +529,25 @@ const goToUpgrade = () => {
 				:selected-count="selectedCount"
 				@delete-selected="handleDeleteSelected"
 				@clear-selection="handleClearSelection"
-			/>
+			>
+				<template #actions>
+					<N8nButton
+						v-if="showSelectAllExisting"
+						variant="outline"
+						data-test-id="select-all-executions-button"
+						:label="
+							i18n.baseText('executionsList.selectAll', { interpolate: { count: `${total}` } })
+						"
+						@click="handleSelectAllExisting"
+					/>
+					<N8nButton
+						variant="solid"
+						data-test-id="delete-selected-button"
+						:label="i18n.baseText('generic.delete')"
+						@click="handleDeleteSelected"
+					/>
+				</template>
+			</N8nSelectedItemsInfo>
 		</div>
 	</div>
 </template>
