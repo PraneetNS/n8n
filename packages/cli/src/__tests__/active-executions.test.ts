@@ -273,18 +273,18 @@ describe('ActiveExecutions', () => {
 	);
 
 	test('Should store the user who starts a manual execution', async () => {
-		await activeExecutions.add(executionData);
+		await activeExecutions.addNewRun(executionData, admission);
 
-		expect(executionPersistence.create.mock.calls[0][0]).toMatchObject({
+		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject({
 			startedByAgentId: null,
 			startedByUserId: executionData.userId,
 		});
 	});
 
 	test('Should store no user for an execution that is not manual', async () => {
-		await activeExecutions.add({ ...executionData, executionMode: 'trigger' });
+		await activeExecutions.addNewRun({ ...executionData, executionMode: 'trigger' }, admission);
 
-		expect(executionPersistence.create.mock.calls[0][0].startedByUserId).toBeNull();
+		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0].startedByUserId).toBeNull();
 	});
 
 	const agentToolRunData = () => {
@@ -300,26 +300,32 @@ describe('ActiveExecutions', () => {
 	};
 
 	test('Should store the agent whose workflow tool starts an execution', async () => {
-		await activeExecutions.add({
-			...executionData,
-			executionMode: 'integrated',
-			executionData: agentToolRunData(),
-		});
+		await activeExecutions.addNewRun(
+			{
+				...executionData,
+				executionMode: 'integrated',
+				executionData: agentToolRunData(),
+			},
+			admission,
+		);
 
-		expect(executionPersistence.create.mock.calls[0][0]).toMatchObject({
+		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject({
 			startedByAgentId: 'agent-1',
 			startedByUserId: null,
 		});
 	});
 
 	test('Should store no agent for a retry, which copies the run data of the agent tool run', async () => {
-		await activeExecutions.add({
-			...executionData,
-			executionMode: 'retry',
-			executionData: agentToolRunData(),
-		});
+		await activeExecutions.addNewRun(
+			{
+				...executionData,
+				executionMode: 'retry',
+				executionData: agentToolRunData(),
+			},
+			admission,
+		);
 
-		expect(executionPersistence.create.mock.calls[0][0].startedByAgentId).toBeNull();
+		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0].startedByAgentId).toBeNull();
 	});
 
 	test('Should record the starter of a new execution', async () => {
