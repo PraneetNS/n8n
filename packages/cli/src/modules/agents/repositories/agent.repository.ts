@@ -671,7 +671,7 @@ export class AgentRepository extends BaseRepository<Agent> {
 	}
 
 	/** Reads the name and project of each project agent in `ids`. Loads no relations. */
-	async findNamesAndProjectsByIds(
+	async findProjectAgentNamesByIds(
 		ids: string[],
 	): Promise<Array<{ id: string; name: string; projectId: string }>> {
 		if (ids.length === 0) return [];

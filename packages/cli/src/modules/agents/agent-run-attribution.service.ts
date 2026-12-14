@@ -32,7 +32,7 @@ export class AgentRunAttributionService {
 
 	/** Like {@link resolve}, for a page of executions. Checks each project once. */
 	async resolveMany(user: User, agentIds: string[]): Promise<Map<string, ExecutionAgentRun>> {
-		const agents = await this.agentRepository.findNamesAndProjectsByIds([...new Set(agentIds)]);
+		const agents = await this.agentRepository.findProjectAgentNamesByIds([...new Set(agentIds)]);
 
 		const projectIds = [...new Set(agents.map((agent) => agent.projectId))];
 		const canOpenProject = new Map(

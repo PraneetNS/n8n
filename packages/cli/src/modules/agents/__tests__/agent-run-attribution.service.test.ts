@@ -56,7 +56,7 @@ describe('AgentRunAttributionService', () => {
 
 	describe('resolveMany', () => {
 		it('resolves each agent once and checks each project once', async () => {
-			agentRepository.findNamesAndProjectsByIds.mockResolvedValue([
+			agentRepository.findProjectAgentNamesByIds.mockResolvedValue([
 				{ id: 'agent-1', name: 'Support Agent', projectId: 'project-1' },
 				{ id: 'agent-2', name: 'Sales Agent', projectId: 'project-1' },
 			]);
@@ -64,7 +64,7 @@ describe('AgentRunAttributionService', () => {
 
 			const result = await service.resolveMany(user, ['agent-1', 'agent-2', 'agent-1', 'gone']);
 
-			expect(agentRepository.findNamesAndProjectsByIds).toHaveBeenCalledWith([
+			expect(agentRepository.findProjectAgentNamesByIds).toHaveBeenCalledWith([
 				'agent-1',
 				'agent-2',
 				'gone',
@@ -82,7 +82,7 @@ describe('AgentRunAttributionService', () => {
 		});
 
 		it('returns no open access for a project without agent:read', async () => {
-			agentRepository.findNamesAndProjectsByIds.mockResolvedValue([
+			agentRepository.findProjectAgentNamesByIds.mockResolvedValue([
 				{ id: 'agent-1', name: 'Support Agent', projectId: 'project-1' },
 			]);
 			projectScopeService.hasScopes.mockResolvedValue(false);
