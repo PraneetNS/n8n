@@ -10,7 +10,7 @@ import type { MigrationContext, ReversibleMigration } from '../migration-types';
  * - A foreign key on this large table needs an index for each column, and Postgres
  *   scans the table to validate it. A deleted user shows as no one.
  */
-export class AddStartedByToExecutionEntity1796298190231 implements ReversibleMigration {
+export class AddStartedByToExecutionEntity1797260184014 implements ReversibleMigration {
 	async up({ escape, runQuery, isPostgres }: MigrationContext) {
 		const tableName = escape.tableName('execution_entity');
 		const startedByAgentId = escape.columnName('startedByAgentId');
