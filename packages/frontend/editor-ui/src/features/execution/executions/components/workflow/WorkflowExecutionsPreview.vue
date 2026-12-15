@@ -47,7 +47,8 @@ import {
 import VoteButtons from './VoteButtons.vue';
 
 const props = defineProps<{
-	execution?: ExecutionSummary;
+	/** From the execution list when it has the execution, so it can carry `runBy`. */
+	execution?: ExecutionSummary & { runBy?: RunBy };
 }>();
 
 const emit = defineEmits<{
@@ -232,11 +233,13 @@ const workflowVersionRoute = computed(() => {
 	};
 });
 
-// Read from the per-execution data store, like `redactionInfo` above.
+// The agent comes from the execution data, so it also shows for runs older than
+// the list columns. A user, or the agent of a sub-execution, comes from the list.
 const runBy = computed<RunBy | undefined>(() => {
 	const agentRun = useExecutionDataStore(createExecutionDataId(executionId.value)).execution
 		?.agentRun;
-	return agentRun ? { kind: 'agent', agent: agentRun } : undefined;
+	if (agentRun) return { kind: 'agent', agent: agentRun };
+	return props.execution?.runBy;
 });
 
 const executionMetaText = computed(() => {

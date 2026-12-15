@@ -4146,6 +4146,11 @@ export interface IWorkflowExecutionDataProcess {
 	tracingContext?: Omit<ExecutionTracingContext, 'identity'>;
 	/** Encrypted credential context for a triggered execution. */
 	encryptedRunnerIdentity?: string;
+	/**
+	 * The n8n user that the trigger verified as its caller, for "Run by". Unlike
+	 * `userId`, never the user who published the workflow.
+	 */
+	triggerUserId?: string;
 	/** Parent evaluation TestRun.id, exposed to expressions as `$evaluation.runId`. */
 	evaluationRunId?: string;
 }
@@ -4261,6 +4266,8 @@ export interface IWorkflowExecuteAdditionalData {
 		resourceUrl: string,
 	) => Promise<N8nOAuth2ValidationResult>;
 	establishTriggerIdentity?(token: string, resource: string, subject?: string): Promise<void>;
+	/** The n8n user whose identity `establishTriggerIdentity` accepted. */
+	triggerUserId?: string;
 	checkTriggerCredentialStatus?(): Promise<CredentialCheckResult | undefined>;
 	checkExecutionAdmission?(): Promise<ExecutionAdmissionResult>;
 	currentNodeExecutionIndex: number;

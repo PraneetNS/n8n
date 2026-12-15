@@ -1231,6 +1231,16 @@ export class ExecutionRepository extends BaseRepository<ExecutionEntity> {
 		});
 	}
 
+	/** Returns who started an execution, for a sub-execution to copy. */
+	async findStartedBy(
+		executionId: string,
+	): Promise<Pick<ExecutionEntity, 'startedByAgentId' | 'startedByUserId'> | null> {
+		return await this.findOne({
+			where: { id: executionId },
+			select: { startedByAgentId: true, startedByUserId: true },
+		});
+	}
+
 	// ----------------------------------
 	//            new API
 	// ----------------------------------

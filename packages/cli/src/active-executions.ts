@@ -16,6 +16,7 @@ import type {
 	IWorkflowExecutionDataProcess,
 	StructuredChunk,
 	WebhookResponseMode,
+	WorkflowExecuteMode,
 } from 'n8n-workflow';
 import { ExecutionCancelledError, SystemShutdownExecutionCancelledError } from 'n8n-workflow';
 import { OperationalError } from '@n8n/errors';
@@ -43,6 +44,14 @@ import { ConcurrencyCapacityReservation } from './concurrency/concurrency-capaci
 import { ConcurrencyControlService } from './concurrency/concurrency-control.service';
 
 const DEFAULT_CANCEL_WRITE_TIMEOUT_MS = 3 * Time.seconds.toMilliseconds;
+
+/** Modes where `userId` is the person who asked for the run. Same set as `isUserInitiated`. */
+const PERSON_STARTED_MODES: ReadonlySet<WorkflowExecuteMode> = new Set([
+	'manual',
+	'chat',
+	'retry',
+	'evaluation',
+]);
 
 type NewExecution = {
 	insert: (payload: CreateExecutionPayload, options: CreateExecutionOptions) => Promise<string>;
@@ -114,6 +123,40 @@ export class ActiveExecutions {
 		});
 	}
 
+	/** Who started a new execution, for the "Run by" of the execution lists. */
+	private async startedBy({
+		executionMode: mode,
+		executionData: runData,
+		userId,
+		triggerUserId,
+	}: IWorkflowExecutionDataProcess): Promise<
+		Pick<CreateExecutionPayload, 'startedByAgentId' | 'startedByUserId'>
+	> {
+		// A retry copies the run data of the original execution, but its caller starts it.
+		const agentId = mode === 'retry' ? undefined : runData?.parentAgentRun?.agentId;
+		if (agentId) return { startedByAgentId: agentId, startedByUserId: null };
+
+		// A sub-execution is run by whoever ran its parent.
+		const parentId = mode === 'integrated' ? runData?.parentExecution?.executionId : undefined;
+		if (parentId) {
+			const parent = await this.executionRepository.findStartedBy(parentId);
+			return {
+				startedByAgentId: parent?.startedByAgentId ?? null,
+				startedByUserId: parent?.startedByUserId ?? null,
+			};
+		}
+
+		// A trigger that verified its caller, for example a Chat trigger with n8n user auth.
+		if (triggerUserId) return { startedByAgentId: null, startedByUserId: triggerUserId };
+
+		// In other modes, `userId` can be the user who published the workflow, not the
+		// one who asked for this run.
+		return {
+			startedByAgentId: null,
+			startedByUserId: PERSON_STARTED_MODES.has(mode) ? (userId ?? null) : null,
+		};
+	}
+
 	private async add(
 		executionData: IWorkflowExecutionDataProcess,
 		start: NewExecution | { existingExecution: ResumableExecution },
@@ -149,13 +192,7 @@ export class ActiveExecutions {
 					retryOf: executionData.retryOf ?? undefined,
 					tracingContext: executionData.tracingContext ?? null,
 					deduplicationKey: executionData.deduplicationKey,
-					// A retry copies the run data of the original execution, but its caller starts it.
-					startedByAgentId:
-						mode === 'retry'
-							? null
-							: (executionData.executionData?.parentAgentRun?.agentId ?? null),
-					// Only a manual run acts as the user who started it.
-					startedByUserId: mode === 'manual' ? (executionData.userId ?? null) : null,
+					...(await this.startedBy(executionData)),
 				};
 
 				const workflowId = executionData.workflowData.id;

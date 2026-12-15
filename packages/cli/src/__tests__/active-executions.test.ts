@@ -281,10 +281,37 @@ describe('ActiveExecutions', () => {
 		});
 	});
 
-	test('Should store no user for an execution that is not manual', async () => {
-		await activeExecutions.addNewRun({ ...executionData, executionMode: 'trigger' }, admission);
+	test.each(['chat', 'retry', 'evaluation'] as const)(
+		'Should store the user who starts a %s execution',
+		async (executionMode) => {
+			await activeExecutions.addNewRun({ ...executionData, executionMode }, admission);
 
-		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0].startedByUserId).toBeNull();
+			expect(executionPersistence.createForAdmittedRun.mock.calls[0][0].startedByUserId).toBe(
+				executionData.userId,
+			);
+		},
+	);
+
+	// For these modes, `userId` can be the user who published the workflow.
+	test.each(['trigger', 'webhook'] as const)(
+		'Should store no user for a %s execution',
+		async (executionMode) => {
+			await activeExecutions.addNewRun({ ...executionData, executionMode }, admission);
+
+			expect(executionPersistence.createForAdmittedRun.mock.calls[0][0].startedByUserId).toBeNull();
+		},
+	);
+
+	test('Should store the caller that a trigger verified', async () => {
+		await activeExecutions.addNewRun(
+			{ ...executionData, executionMode: 'webhook', triggerUserId: 'caller-1' },
+			admission,
+		);
+
+		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject({
+			startedByAgentId: null,
+			startedByUserId: 'caller-1',
+		});
 	});
 
 	const agentToolRunData = () => {
@@ -326,6 +353,41 @@ describe('ActiveExecutions', () => {
 		);
 
 		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0].startedByAgentId).toBeNull();
+	});
+
+	const subExecutionRunData = () => {
+		const runData = createEmptyRunExecutionData();
+		runData.parentExecution = { executionId: 'parent-1', workflowId: 'parent-workflow' };
+		return runData;
+	};
+
+	test.each([
+		{ startedByAgentId: 'agent-1', startedByUserId: null },
+		{ startedByAgentId: null, startedByUserId: 'user-1' },
+	])('Should copy who started the parent to a sub-execution: %o', async (parent) => {
+		executionRepository.findStartedBy.mockResolvedValueOnce(parent);
+
+		await activeExecutions.addNewRun(
+			{ ...executionData, executionMode: 'integrated', executionData: subExecutionRunData() },
+			admission,
+		);
+
+		expect(executionRepository.findStartedBy).toHaveBeenCalledWith('parent-1');
+		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject(parent);
+	});
+
+	test('Should store nobody for a sub-execution whose parent is not found', async () => {
+		executionRepository.findStartedBy.mockResolvedValueOnce(null);
+
+		await activeExecutions.addNewRun(
+			{ ...executionData, executionMode: 'integrated', executionData: subExecutionRunData() },
+			admission,
+		);
+
+		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject({
+			startedByAgentId: null,
+			startedByUserId: null,
+		});
 	});
 
 	test('Should record the starter of a new execution', async () => {

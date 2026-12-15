@@ -142,8 +142,9 @@ export class ExecutionEntity {
 	usedPrivateCredentials: boolean;
 
 	/**
-	 * The agent whose workflow tool started this execution. Kept after the agent
-	 * is deleted. No foreign key: see the migration that adds it.
+	 * The agent whose workflow tool started this execution. A sub-execution copies
+	 * it from its parent. Kept after the agent is deleted. No foreign key: see the
+	 * migration that adds it.
 	 * Not selected by default, so the single-execution responses do not expose it.
 	 * The list query selects it by name and replaces it with `runBy`.
 	 */
@@ -151,7 +152,10 @@ export class ExecutionEntity {
 	startedByAgentId: string | null;
 
 	/**
-	 * The user who started this manual execution. `null` for every other mode.
+	 * The user who started this execution: the user of a manual, chat, retry or
+	 * evaluation run, or the caller that a trigger verified with n8n user auth.
+	 * A sub-execution copies it from its parent. `null` when no person started the
+	 * run, for example a schedule or a public webhook.
 	 * Not selected by default, for the same reason as `startedByAgentId`.
 	 */
 	@Column({ type: 'uuid', nullable: true, select: false })

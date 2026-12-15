@@ -1007,5 +1007,37 @@ describe('WorkflowExecutionsPreview.vue', () => {
 
 			expect(queryByTestId('execution-preview-agent-run')).not.toBeInTheDocument();
 		});
+
+		it('shows the user from the execution list when no agent started the execution', () => {
+			seedAgentRun(undefined);
+
+			const { getByTestId } = renderComponent({
+				props: {
+					execution: {
+						...executionData,
+						runBy: { kind: 'user', firstName: 'Ada', lastName: 'Lovelace' },
+					},
+				},
+			});
+
+			expect(getByTestId('execution-preview-agent-run')).toHaveTextContent('Run by Ada Lovelace');
+		});
+
+		it('prefers the agent from the execution data over the list entry', () => {
+			seedAgentRun({ status: 'deleted' });
+
+			const { getByTestId } = renderComponent({
+				props: {
+					execution: {
+						...executionData,
+						runBy: { kind: 'user', firstName: 'Ada', lastName: 'Lovelace' },
+					},
+				},
+			});
+
+			expect(getByTestId('execution-preview-agent-run')).toHaveTextContent(
+				'Run by a deleted agent',
+			);
+		});
 	});
 });
