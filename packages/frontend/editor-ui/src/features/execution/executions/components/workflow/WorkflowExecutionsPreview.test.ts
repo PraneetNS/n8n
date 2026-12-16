@@ -1025,12 +1025,24 @@ describe('WorkflowExecutionsPreview.vue', () => {
 			expect(getByTestId('execution-preview-agent-run')).toHaveTextContent(text);
 		});
 
-		it('shows nothing when no agent started the execution', () => {
+		it('shows nothing for a manual execution with no recorded account', () => {
 			seedAgentRun(undefined);
 
-			const { queryByTestId } = renderComponent({ props: { execution: executionData } });
+			const { queryByTestId } = renderComponent({
+				props: { execution: { ...executionData, mode: 'manual' } },
+			});
 
 			expect(queryByTestId('execution-preview-agent-run')).not.toBeInTheDocument();
+		});
+
+		it('names the source when no account started the execution', () => {
+			seedAgentRun(undefined);
+
+			const { getByTestId } = renderComponent({
+				props: { execution: { ...executionData, mode: 'webhook' } },
+			});
+
+			expect(getByTestId('execution-preview-agent-run')).toHaveTextContent('Started by a webhook');
 		});
 
 		it('shows the user from the execution list when no agent started the execution', () => {

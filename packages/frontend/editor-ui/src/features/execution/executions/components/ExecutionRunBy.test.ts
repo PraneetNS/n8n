@@ -131,6 +131,39 @@ describe('ExecutionRunBy', () => {
 		});
 	});
 
+	describe('source', () => {
+		it.each([
+			['webhook', 'Webhook', 'Started by a webhook'],
+			['trigger', 'Trigger', 'Started by a trigger'],
+			['error', 'Error workflow', 'Started by an error workflow'],
+			['cli', 'n8n', 'Started by n8n'],
+			['internal', 'n8n', 'Started by n8n'],
+		] as const)('labels the %s source', (mode, name, sentence) => {
+			const runBy = { kind: 'source', mode } as const;
+
+			const table = renderComponent({ props: { runBy, variant: 'name' } });
+			expect(table.getByTestId('execution-run-by-source')).toHaveTextContent(name);
+			expect(table.getByTestId('execution-run-by-source')).not.toHaveTextContent('Started by');
+			table.unmount();
+
+			const header = renderComponent({ props: { runBy } });
+			expect(header.getByTestId('execution-run-by-source')).toHaveTextContent(sentence);
+		});
+
+		it('says on hover that no user or agent is linked to the execution', async () => {
+			const { getByTestId } = renderComponent({
+				props: { runBy: { kind: 'source', mode: 'trigger' }, variant: 'name' },
+			});
+
+			await hoverTooltipTrigger(getByTestId('execution-run-by-source'));
+			await waitFor(() =>
+				expect(getTooltip()).toHaveTextContent(
+					'A trigger started this execution, for example a schedule or an app event. No user or agent is linked to it.',
+				),
+			);
+		});
+	});
+
 	describe('avatar variant', () => {
 		it('shows the sentence in a tooltip', async () => {
 			const { getByTestId } = renderComponent({

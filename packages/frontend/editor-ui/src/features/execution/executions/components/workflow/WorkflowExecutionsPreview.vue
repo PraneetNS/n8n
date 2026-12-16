@@ -5,6 +5,10 @@ import ExecutionPreviewHeader from './ExecutionPreviewHeader.vue';
 import ExecutionPreviewHost from './ExecutionPreviewHost.vue';
 import ExecutionRunBy from '@/features/execution/executions/components/ExecutionRunBy.vue';
 import type { ExecutionRunBy as RunBy } from '@n8n/api-types';
+import {
+	executionStarter,
+	type ExecutionStarter,
+} from '@/features/execution/executions/executionStarter';
 import { createExecutionDataId, useExecutionDataStore } from '@/app/stores/executionData.store';
 import type { IExecutionUIData } from '@/features/execution/executions/composables/useExecutionHelpers';
 import { useExecutionHelpers } from '@/features/execution/executions/composables/useExecutionHelpers';
@@ -126,11 +130,12 @@ const isAnnotationEnabled = computed(
 
 // The agent comes from the execution data, so it also shows for runs older than
 // the list column. A user, or the agent of a sub-execution, comes from the list.
-const runBy = computed<RunBy | undefined>(() => {
+// Without either, the header names the source of the execution.
+const runBy = computed<ExecutionStarter | undefined>(() => {
 	const agentRun = useExecutionDataStore(createExecutionDataId(executionId.value)).execution
 		?.agentRun;
 	if (agentRun) return { kind: 'agent', agent: agentRun };
-	return props.execution?.runBy;
+	return executionStarter(props.execution?.runBy, props.execution?.mode);
 });
 
 const activeExecution = computed(() => {
