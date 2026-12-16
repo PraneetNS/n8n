@@ -35,6 +35,7 @@ const agent = (canOpen: boolean): RunBy => ({
 	},
 });
 const deletedAgent: RunBy = { kind: 'agent', agent: { status: 'deleted' } };
+const requestedBy = { name: 'Alice Ng' };
 const user: RunBy = { kind: 'user', firstName: 'Ada', lastName: 'Lovelace' };
 const unnamedUser: RunBy = { kind: 'user', firstName: null, lastName: null };
 const deletedAccount: RunBy = { kind: 'deleted' };
@@ -53,7 +54,7 @@ describe('ExecutionRunBy', () => {
 		it('links to the agent when the viewer can open it', () => {
 			const { container, getByRole } = renderComponent({ props: { runBy: agent(true) } });
 
-			expect(container).toHaveTextContent('Run by Support Agent');
+			expect(container).toHaveTextContent('Started by Support Agent');
 			expect(getByRole('link', { name: 'Support Agent' })).toHaveAttribute(
 				'href',
 				'/projects/project-1/agents/agent-1',
@@ -63,38 +64,53 @@ describe('ExecutionRunBy', () => {
 		it('shows the agent name without a link when the viewer cannot open it', () => {
 			const { container, queryByRole } = renderComponent({ props: { runBy: agent(false) } });
 
-			expect(container).toHaveTextContent('Run by Support Agent');
+			expect(container).toHaveTextContent('Started by Support Agent');
 			expect(queryByRole('link')).not.toBeInTheDocument();
 		});
 
 		it('names a deleted agent', () => {
 			const { container } = renderComponent({ props: { runBy: deletedAgent } });
 
-			expect(container).toHaveTextContent('Run by a deleted agent');
+			expect(container).toHaveTextContent('Started by a deleted agent');
 		});
 
 		it('names the user', () => {
 			const { container } = renderComponent({ props: { runBy: user } });
 
-			expect(container).toHaveTextContent('Run by Ada Lovelace');
+			expect(container).toHaveTextContent('Started by Ada Lovelace');
 		});
 
 		it('names a user without a name', () => {
 			const { container } = renderComponent({ props: { runBy: unnamedUser } });
 
-			expect(container).toHaveTextContent('Run by an unnamed user');
+			expect(container).toHaveTextContent('Started by an unnamed user');
 		});
 
 		it('names a deleted account', () => {
 			const { container } = renderComponent({ props: { runBy: deletedAccount } });
 
-			expect(container).toHaveTextContent('Run by a deleted account');
+			expect(container).toHaveTextContent('Started by a deleted account');
+		});
+
+		it('names the person who asked the agent, and keeps the agent link', () => {
+			const runBy: RunBy = { kind: 'agent', agent: { ...agent(true).agent, requestedBy } };
+			const { container, getByRole } = renderComponent({ props: { runBy } });
+
+			expect(container).toHaveTextContent('Started by Support Agent for Alice Ng');
+			expect(getByRole('link', { name: 'Support Agent' })).toBeInTheDocument();
+		});
+
+		it('names the person who asked a deleted agent', () => {
+			const runBy: RunBy = { kind: 'agent', agent: { status: 'deleted', requestedBy } };
+			const { container } = renderComponent({ props: { runBy } });
+
+			expect(container).toHaveTextContent('Started by a deleted agent for Alice Ng');
 		});
 
 		it('names an instance agent without a link, because it has no project', () => {
 			const { container, queryByRole } = renderComponent({ props: { runBy: instanceAgent } });
 
-			expect(container).toHaveTextContent('Run by Builder');
+			expect(container).toHaveTextContent('Started by Builder');
 			expect(queryByRole('link')).not.toBeInTheDocument();
 		});
 	});
@@ -110,7 +126,7 @@ describe('ExecutionRunBy', () => {
 			const { container, queryByRole } = renderComponent({ props: { runBy, variant: 'name' } });
 
 			expect(container).toHaveTextContent(name);
-			expect(container).not.toHaveTextContent('Run by');
+			expect(container).not.toHaveTextContent('Started by');
 			expect(queryByRole('link')).not.toBeInTheDocument();
 		});
 	});
@@ -122,10 +138,20 @@ describe('ExecutionRunBy', () => {
 			});
 
 			const avatar = getByTestId('execution-run-by-avatar');
-			expect(avatar).toHaveAttribute('aria-label', 'Run by a deleted agent');
+			expect(avatar).toHaveAttribute('aria-label', 'Started by a deleted agent');
 
 			await hoverTooltipTrigger(avatar);
-			await waitFor(() => expect(getTooltip()).toHaveTextContent('Run by a deleted agent'));
+			await waitFor(() => expect(getTooltip()).toHaveTextContent('Started by a deleted agent'));
+		});
+
+		it('names the person who asked the agent in the tooltip', () => {
+			const runBy: RunBy = { kind: 'agent', agent: { ...agent(true).agent, requestedBy } };
+			const { getByTestId } = renderComponent({ props: { runBy, variant: 'avatar' } });
+
+			expect(getByTestId('execution-run-by-avatar')).toHaveAttribute(
+				'aria-label',
+				'Started by Support Agent for Alice Ng',
+			);
 		});
 	});
 });

@@ -124,7 +124,7 @@ export class ActiveExecutions {
 	}
 
 	/**
-	 * The account that started a new execution, for the "Run by" of the execution
+	 * The account that started a new execution, for the "Started by" of the execution
 	 * lists: a person, or the service account of an agent.
 	 */
 	private async startedBy({

@@ -10,7 +10,7 @@ const props = withDefaults(
 	defineProps<{
 		runBy: ExecutionRunBy;
 		/**
-		 * `sentence`: "Run by <name>", for the execution header.
+		 * `sentence`: "Started by <name>", for the execution header.
 		 * `name`: the avatar and the name, for the executions table.
 		 * `avatar`: the avatar with the sentence in a tooltip, for the sidebar cards.
 		 */
@@ -31,12 +31,15 @@ const placeholder = computed(() => {
 		};
 	}
 	if (runBy.kind === 'agent') {
-		return runBy.agent.status === 'deleted'
-			? {
-					name: locale.baseText('executionDetails.runBy.deletedAgentName'),
-					sentence: locale.baseText('executionDetails.runBy.deletedAgent'),
-				}
-			: undefined;
+		if (runBy.agent.status !== 'deleted') return undefined;
+		return {
+			name: locale.baseText('executionDetails.runBy.deletedAgentName'),
+			sentence: requester.value
+				? locale.baseText('executionDetails.runBy.deletedAgentFor', {
+						interpolate: { personName: requester.value },
+					})
+				: locale.baseText('executionDetails.runBy.deletedAgent'),
+		};
 	}
 	return userName.value
 		? undefined
@@ -51,6 +54,11 @@ const avatarName = computed(() =>
 	props.runBy.kind === 'user'
 		? { firstName: props.runBy.firstName, lastName: props.runBy.lastName }
 		: { firstName: null, lastName: null },
+);
+
+/** The person who asked the agent. Only the execution header knows them. */
+const requester = computed(() =>
+	props.runBy.kind === 'agent' ? props.runBy.agent.requestedBy?.name : undefined,
 );
 
 const userName = computed(() =>
@@ -70,7 +78,11 @@ const name = computed(() => {
 const sentence = computed(
 	() =>
 		placeholder.value?.sentence ??
-		locale.baseText('executionDetails.runBy', { interpolate: { name: name.value } }),
+		(requester.value
+			? locale.baseText('executionDetails.runBy.for', {
+					interpolate: { name: name.value, personName: requester.value },
+				})
+			: locale.baseText('executionDetails.runBy', { interpolate: { name: name.value } })),
 );
 
 /** Only the header links to the agent. The table row and the card are links already. */
@@ -115,7 +127,14 @@ const agentRoute = computed(() => {
 			<span :class="placeholder ? $style.muted : $style.name">{{ name }}</span>
 		</template>
 		<template v-else-if="placeholder">{{ sentence }}</template>
-		<I18nT v-else keypath="executionDetails.runBy" scope="global">
+		<I18nT
+			v-else
+			:keypath="requester ? 'executionDetails.runBy.for' : 'executionDetails.runBy'"
+			scope="global"
+		>
+			<template v-if="requester" #personName>
+				<span :class="$style.name">{{ requester }}</span>
+			</template>
 			<template #name>
 				<RouterLink
 					v-if="agentRoute"

@@ -451,7 +451,7 @@ describe('WorkflowExecutionsCard', () => {
 
 			expect(getByTestId('execution-run-by-avatar')).toHaveAttribute(
 				'aria-label',
-				'Run by a deleted agent',
+				'Started by a deleted agent',
 			);
 		});
 

@@ -967,7 +967,7 @@ describe('WorkflowExecutionsPreview.vue', () => {
 			const { getByTestId } = renderComponent({ props: { execution: executionData } });
 
 			const row = getByTestId('execution-preview-agent-run');
-			expect(row).toHaveTextContent('Run by Support Agent');
+			expect(row).toHaveTextContent('Started by Support Agent');
 			expect(within(row).getByRole('link', { name: 'Support Agent' })).toHaveAttribute(
 				'href',
 				'/projects/project-1/agents/agent-1',
@@ -986,18 +986,43 @@ describe('WorkflowExecutionsPreview.vue', () => {
 			const { getByTestId } = renderComponent({ props: { execution: executionData } });
 
 			const row = getByTestId('execution-preview-agent-run');
-			expect(row).toHaveTextContent('Run by Support Agent');
+			expect(row).toHaveTextContent('Started by Support Agent');
 			expect(within(row).queryByRole('link')).not.toBeInTheDocument();
 		});
 
-		it('shows "Run by a deleted agent" when the agent no longer exists', () => {
+		it('shows "Started by a deleted agent" when the agent no longer exists', () => {
 			seedAgentRun({ status: 'deleted' });
 
 			const { getByTestId } = renderComponent({ props: { execution: executionData } });
 
 			const row = getByTestId('execution-preview-agent-run');
-			expect(row).toHaveTextContent('Run by a deleted agent');
+			expect(row).toHaveTextContent('Started by a deleted agent');
 			expect(within(row).queryByRole('link')).not.toBeInTheDocument();
+		});
+
+		it.each([
+			[
+				'a found agent',
+				{
+					status: 'found' as const,
+					agentId: 'agent-1',
+					projectId: 'project-1',
+					name: 'Support Agent',
+					canOpen: false,
+				},
+				'Started by Support Agent for Alice Ng',
+			],
+			[
+				'a deleted agent',
+				{ status: 'deleted' as const },
+				'Started by a deleted agent for Alice Ng',
+			],
+		])('names the person who asked %s', (_case, agentRun, text) => {
+			seedAgentRun({ ...agentRun, requestedBy: { name: 'Alice Ng' } });
+
+			const { getByTestId } = renderComponent({ props: { execution: executionData } });
+
+			expect(getByTestId('execution-preview-agent-run')).toHaveTextContent(text);
 		});
 
 		it('shows nothing when no agent started the execution', () => {
@@ -1020,7 +1045,9 @@ describe('WorkflowExecutionsPreview.vue', () => {
 				},
 			});
 
-			expect(getByTestId('execution-preview-agent-run')).toHaveTextContent('Run by Ada Lovelace');
+			expect(getByTestId('execution-preview-agent-run')).toHaveTextContent(
+				'Started by Ada Lovelace',
+			);
 		});
 
 		it('prefers the agent from the execution data over the list entry', () => {
@@ -1036,7 +1063,7 @@ describe('WorkflowExecutionsPreview.vue', () => {
 			});
 
 			expect(getByTestId('execution-preview-agent-run')).toHaveTextContent(
-				'Run by a deleted agent',
+				'Started by a deleted agent',
 			);
 		});
 	});

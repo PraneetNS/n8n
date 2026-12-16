@@ -2,7 +2,7 @@
  * The agent that started an execution through its workflow tool.
  * The execution response carries it only for such executions.
  */
-export type ExecutionAgentRun =
+export type ExecutionAgentRun = (
 	| {
 			status: 'found';
 			agentId: string;
@@ -12,7 +12,11 @@ export type ExecutionAgentRun =
 			/** True when the viewer can open the agent. */
 			canOpen: boolean;
 	  }
-	| { status: 'deleted' };
+	| { status: 'deleted' }
+) & {
+	/** The person who asked the agent, when the run knows them. */
+	requestedBy?: { name: string };
+};
 
 /**
  * Who started an execution, for the execution lists. Absent when n8n does not
