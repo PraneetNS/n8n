@@ -481,6 +481,11 @@ export const setupTestServer = ({
 					case 'execution-limits':
 						await import('@n8n/backend-module-execution-limits/module');
 						break;
+
+					case 'custom-properties':
+						// `init()` registers the controller only when `N8N_ENV_FEAT_CUSTOM_PROPERTIES=true`.
+						await import('@n8n/backend-module-custom-properties/module');
+						break;
 				}
 			}
 

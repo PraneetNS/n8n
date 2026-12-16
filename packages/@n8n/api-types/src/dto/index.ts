@@ -1061,3 +1061,14 @@ export { UpdateTrustedSourceDto } from './trusted-source/update-trusted-source.d
 export { CreateServiceAccountDto } from './service-accounts/create-service-account.dto';
 export { UpdateServiceAccountDto } from './service-accounts/update-service-account.dto';
 export { CreateServiceAccountCredentialDto } from './service-accounts/create-service-account-credential.dto';
+export {
+	CUSTOM_PROPERTY_KEY_MAX_LENGTH,
+	CUSTOM_PROPERTY_KEY_REGEX,
+	CUSTOM_PROPERTY_LABEL_MAX_LENGTH,
+	CUSTOM_PROPERTY_RESOURCE_TYPES,
+	CUSTOM_PROPERTY_SELECT_TYPES,
+	CUSTOM_PROPERTY_TYPES,
+	MAX_CUSTOM_PROPERTY_DEFINITIONS,
+} from './custom-properties/custom-property-definition.schema';
+export { CreateCustomPropertyDefinitionDto } from './custom-properties/create-custom-property-definition.dto';
+export { UpdateCustomPropertyDefinitionDto } from './custom-properties/update-custom-property-definition.dto';

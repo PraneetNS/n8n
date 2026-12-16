@@ -5,6 +5,7 @@ import { AUTH_TELEMETRY } from './events/auth';
 import { CONTEXT_TELEMETRY } from './events/context';
 import { CREDENTIALS_TELEMETRY } from './events/credentials';
 import { CUSTOM_MCP_SERVERS_TELEMETRY } from './events/custom-mcp-servers';
+import { CUSTOM_PROPERTIES_TELEMETRY } from './events/custom-properties';
 import { EXECUTION_LIMITS_TELEMETRY } from './events/execution-limits';
 import { EXPRESSIONS_TELEMETRY } from './events/expressions';
 import { INSTANCE_TELEMETRY } from './events/instance';
@@ -38,6 +39,7 @@ export const TELEMETRY_EVENT = {
 	CREDENTIALS: CREDENTIALS_TELEMETRY,
 	CONTEXT: CONTEXT_TELEMETRY,
 	CUSTOM_MCP_SERVERS: CUSTOM_MCP_SERVERS_TELEMETRY,
+	CUSTOM_PROPERTIES: CUSTOM_PROPERTIES_TELEMETRY,
 	EXECUTION_LIMITS: EXECUTION_LIMITS_TELEMETRY,
 	EXPRESSIONS: EXPRESSIONS_TELEMETRY,
 	INSTANCE: INSTANCE_TELEMETRY,
