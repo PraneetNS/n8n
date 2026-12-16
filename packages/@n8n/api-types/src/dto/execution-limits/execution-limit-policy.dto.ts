@@ -1,4 +1,3 @@
-import '../../openapi-extend';
 import { z } from 'zod';
 
 import {
@@ -20,15 +19,15 @@ const projectIdsSchema = z
 	.max(MAX_PROJECTS_PER_REQUEST, TOO_MANY_PROJECTS);
 
 const policyFieldsShape = {
-	name: z.string().trim().min(1).max(128).openapi({
+	name: z.string().trim().min(1).max(128).meta({
 		description: 'The name of the policy. Each policy has a different name.',
 		example: 'Standard team',
 	}),
-	periodUnit: executionLimitPeriodUnitSchema.openapi({
+	periodUnit: executionLimitPeriodUnitSchema.meta({
 		description: 'The period over which each project counts its executions.',
 		example: 'month',
 	}),
-	maxExecutions: executionLimitMaxExecutionsSchema.nullable().openapi({
+	maxExecutions: executionLimitMaxExecutionsSchema.nullable().meta({
 		description:
 			'Maximum executions for each project of the policy per period, or null for no limit. The projects do not share this number.',
 		example: 10_000,
@@ -36,9 +35,9 @@ const policyFieldsShape = {
 };
 
 const executionLimitPolicySchema = z.object({
-	id: z.string().openapi({ format: 'uuid', description: 'The ID of the policy.' }),
+	id: z.string().meta({ format: 'uuid', description: 'The ID of the policy.' }),
 	...policyFieldsShape,
-	projectCount: z.number().int().min(0).openapi({
+	projectCount: z.number().int().min(0).meta({
 		description: 'The number of projects that have this policy.',
 		example: 3,
 	}),
@@ -70,8 +69,8 @@ export class ExecutionLimitPolicyPageQueryDto extends Z.class({
 }) {}
 
 const projectOfPolicySchema = z.object({
-	id: z.string().openapi({ description: 'The ID of the project.' }),
-	name: z.string().openapi({ description: 'The name of the project.' }),
+	id: z.string().meta({ description: 'The ID of the project.' }),
+	name: z.string().meta({ description: 'The name of the project.' }),
 });
 
 export class ExecutionLimitPolicyProjectListDto extends Z.class({
@@ -81,7 +80,7 @@ export class ExecutionLimitPolicyProjectListDto extends Z.class({
 
 export class AssignExecutionLimitPolicyProjectsDto extends Z.class(
 	{
-		projectIds: projectIdsSchema.openapi({
+		projectIds: projectIdsSchema.meta({
 			description: `The IDs of the team projects. A request accepts at most ${MAX_PROJECTS_PER_REQUEST} projects.`,
 		}),
 	},
@@ -93,8 +92,8 @@ export class ExecutionLimitScopePolicyDto extends Z.class({
 	policyId: z
 		.string()
 		.nullable()
-		.openapi({ format: 'uuid', description: 'The ID of the policy, or null for no policy.' }),
-	policyName: z.string().nullable().openapi({
+		.meta({ format: 'uuid', description: 'The ID of the policy, or null for no policy.' }),
+	policyName: z.string().nullable().meta({
 		description: 'The name of the policy, or null for no policy.',
 		example: 'Standard team',
 	}),
@@ -108,7 +107,7 @@ export function toExecutionLimitScopePolicy(
 
 export class PutExecutionLimitScopePolicyDto extends Z.class(
 	{
-		policyId: executionLimitPolicyIdSchema.nullable().openapi({
+		policyId: executionLimitPolicyIdSchema.nullable().meta({
 			format: 'uuid',
 			description: 'The ID of a named policy, or null to remove the policy of the scope.',
 		}),
@@ -130,7 +129,7 @@ export class UnassignExecutionLimitPolicyProjectsQueryDto extends Z.class({
 				.filter(Boolean),
 		)
 		.pipe(projectIdsSchema)
-		.openapi({
+		.meta({
 			description: `Comma-separated IDs of the team projects. A request accepts at most ${MAX_PROJECTS_PER_REQUEST} projects.`,
 			example: 'a1B2c3D4e5F6g7H8,i9J0k1L2m3N4o5P6',
 		}),
