@@ -104,11 +104,17 @@ const placeholder = computed(() => {
 			};
 });
 
-/** A deleted account gets an avatar without initials. */
+/**
+ * A deleted account gets an avatar without initials. A missing name part is `undefined`,
+ * not `null`: the avatar joins both parts into a string, so `null` gives "Ada null".
+ */
 const avatarName = computed(() =>
 	props.runBy.kind === 'user'
-		? { firstName: props.runBy.firstName, lastName: props.runBy.lastName }
-		: { firstName: null, lastName: null },
+		? {
+				firstName: props.runBy.firstName ?? undefined,
+				lastName: props.runBy.lastName ?? undefined,
+			}
+		: { firstName: undefined, lastName: undefined },
 );
 
 /** The person who asked the agent. Only the execution header knows them. */
@@ -200,7 +206,7 @@ const agentRoute = computed(() => {
 			size="xsmall"
 		/>
 		<template v-if="variant === 'name'">
-			<span :class="placeholder ? $style.muted : $style.name">{{ name }}</span>
+			<bdi :class="placeholder ? $style.muted : $style.name">{{ name }}</bdi>
 		</template>
 		<template v-else-if="placeholder">{{ sentence }}</template>
 		<I18nT
@@ -209,7 +215,7 @@ const agentRoute = computed(() => {
 			scope="global"
 		>
 			<template v-if="requester" #personName>
-				<span :class="$style.name">{{ requester }}</span>
+				<bdi :class="$style.name">{{ requester }}</bdi>
 			</template>
 			<template #name>
 				<RouterLink
@@ -218,9 +224,9 @@ const agentRoute = computed(() => {
 					data-test-id="execution-run-by-agent-link"
 					:to="agentRoute"
 				>
-					{{ name }}
+					<bdi>{{ name }}</bdi>
 				</RouterLink>
-				<span v-else :class="$style.name">{{ name }}</span>
+				<bdi v-else :class="$style.name">{{ name }}</bdi>
 			</template>
 		</I18nT>
 	</N8nText>

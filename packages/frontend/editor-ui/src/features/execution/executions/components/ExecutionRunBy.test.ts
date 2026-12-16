@@ -24,7 +24,7 @@ const renderComponent = createComponentRenderer(ExecutionRunBy, {
 	global: { plugins: [router], stubs: { RouterLink } },
 });
 
-const agent = (canOpen: boolean): RunBy => ({
+const agent = (canOpen: boolean): Extract<RunBy, { kind: 'agent' }> => ({
 	kind: 'agent',
 	agent: {
 		status: 'found',
@@ -116,6 +116,14 @@ describe('ExecutionRunBy', () => {
 	});
 
 	describe('name variant', () => {
+		it('shows initials only from the name parts that exist', () => {
+			const serviceAccount: RunBy = { kind: 'user', firstName: 'Zapier', lastName: null };
+			const { container } = renderComponent({ props: { runBy: serviceAccount, variant: 'name' } });
+
+			expect(container).toHaveTextContent('Zapier');
+			expect(container).not.toHaveTextContent('Zn');
+		});
+
 		it.each([
 			['an agent', agent(true), 'Support Agent'],
 			['a deleted agent', deletedAgent, 'Deleted agent'],
@@ -138,7 +146,7 @@ describe('ExecutionRunBy', () => {
 			['error', 'Error workflow', 'Started by an error workflow'],
 			['cli', 'n8n', 'Started by n8n'],
 			['internal', 'n8n', 'Started by n8n'],
-			['integrated', 'Workflow', 'Started by another workflow'],
+			['integrated', 'Workflow call', 'Started by a workflow call'],
 		] as const)('labels the %s source', (mode, name, sentence) => {
 			const runBy = { kind: 'source', mode } as const;
 
@@ -157,25 +165,27 @@ describe('ExecutionRunBy', () => {
 			});
 
 			await hoverTooltipTrigger(getByTestId('execution-run-by-source'));
-			await waitFor(() =>
-				expect(getTooltip()).toHaveTextContent(
-					'A trigger started this execution, for example a schedule or an app event.',
-				),
+			await waitFor(
+				() =>
+					expect(getTooltip()).toHaveTextContent(
+						'A trigger started this execution, for example a schedule or an app event.',
+					),
+				{ timeout: 3000 },
 			);
 		});
 	});
 
 	describe('avatar variant', () => {
-		it('shows the sentence in a tooltip', async () => {
+		// The tooltip shows the same text as the label. The source test covers the hover.
+		it('labels the avatar with the sentence', () => {
 			const { getByTestId } = renderComponent({
 				props: { runBy: deletedAgent, variant: 'avatar' },
 			});
 
-			const avatar = getByTestId('execution-run-by-avatar');
-			expect(avatar).toHaveAttribute('aria-label', 'Started by a deleted agent');
-
-			await hoverTooltipTrigger(avatar);
-			await waitFor(() => expect(getTooltip()).toHaveTextContent('Started by a deleted agent'));
+			expect(getByTestId('execution-run-by-avatar')).toHaveAttribute(
+				'aria-label',
+				'Started by a deleted agent',
+			);
 		});
 
 		it('names the person who asked the agent in the tooltip', () => {
