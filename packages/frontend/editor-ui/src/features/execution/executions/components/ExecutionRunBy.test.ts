@@ -138,6 +138,7 @@ describe('ExecutionRunBy', () => {
 			['error', 'Error workflow', 'Started by an error workflow'],
 			['cli', 'n8n', 'Started by n8n'],
 			['internal', 'n8n', 'Started by n8n'],
+			['integrated', 'Workflow', 'Started by another workflow'],
 		] as const)('labels the %s source', (mode, name, sentence) => {
 			const runBy = { kind: 'source', mode } as const;
 
@@ -150,7 +151,7 @@ describe('ExecutionRunBy', () => {
 			expect(header.getByTestId('execution-run-by-source')).toHaveTextContent(sentence);
 		});
 
-		it('says on hover that no user or agent is linked to the execution', async () => {
+		it('explains the source on hover', async () => {
 			const { getByTestId } = renderComponent({
 				props: { runBy: { kind: 'source', mode: 'trigger' }, variant: 'name' },
 			});
@@ -158,7 +159,7 @@ describe('ExecutionRunBy', () => {
 			await hoverTooltipTrigger(getByTestId('execution-run-by-source'));
 			await waitFor(() =>
 				expect(getTooltip()).toHaveTextContent(
-					'A trigger started this execution, for example a schedule or an app event. No user or agent is linked to it.',
+					'A trigger started this execution, for example a schedule or an app event.',
 				),
 			);
 		});

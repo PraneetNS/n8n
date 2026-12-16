@@ -1,8 +1,11 @@
 import type { ExecutionRunBy } from '@n8n/api-types';
 import type { WorkflowExecuteMode } from 'n8n-workflow';
 
-/** Modes in which no account can start an execution, so the mode itself is the source. */
-const SOURCE_MODES = ['webhook', 'trigger', 'error', 'cli', 'internal'] as const;
+/**
+ * Modes in which the mode itself is the source when no account started the execution.
+ * A sub-workflow (`integrated`) has no account when its parent has none.
+ */
+const SOURCE_MODES = ['webhook', 'trigger', 'error', 'cli', 'internal', 'integrated'] as const;
 
 export type ExecutionSourceMode = (typeof SOURCE_MODES)[number];
 

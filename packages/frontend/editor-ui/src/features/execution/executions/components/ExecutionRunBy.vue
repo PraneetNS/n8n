@@ -43,6 +43,12 @@ const SOURCES: Record<ExecutionSourceMode, () => Source> = {
 		sentence: locale.baseText('executionDetails.source.error.sentence'),
 		explanation: locale.baseText('executionDetails.source.error.explanation'),
 	}),
+	integrated: () => ({
+		icon: 'workflow',
+		name: locale.baseText('executionDetails.source.workflow'),
+		sentence: locale.baseText('executionDetails.source.workflow.sentence'),
+		explanation: locale.baseText('executionDetails.source.workflow.explanation'),
+	}),
 	cli: () => n8nSource(),
 	internal: () => n8nSource(),
 };

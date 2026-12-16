@@ -460,7 +460,7 @@ describe('WorkflowExecutionsCard', () => {
 
 			expect(getByTestId('execution-run-by-avatar')).toHaveAttribute(
 				'aria-label',
-				'An HTTP request started this execution, for example a webhook call or a form submission. No user or agent is linked to it.',
+				'An HTTP request started this execution, for example a webhook call or a form submission.',
 			);
 		});
 
