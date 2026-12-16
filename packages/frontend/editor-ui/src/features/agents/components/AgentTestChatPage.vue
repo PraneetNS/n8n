@@ -4,7 +4,7 @@ import {
 	type AgentChatMode,
 	type AgentConfigValidationIssue,
 } from '@n8n/api-types';
-import { splitChatTokens } from '@n8n/utils/chat-tokens';
+import { withoutImageMarkers } from '@n8n/utils/chat-tokens';
 import { computed, inject, ref, useTemplateRef, watch } from 'vue';
 
 import { deriveAgentStatus } from '@/features/agents/composables/agentTelemetry.utils';
@@ -88,14 +88,7 @@ watch(
 	() => props.initialized && props.effectiveSessionId,
 	() => {
 		const count = chatPanel.value?.draftImageCount;
-		if (!count) return;
-		const parts = splitChatTokens(inputDraft.value, count, true);
-		inputDraft.value = parts
-			.map((part, index) => {
-				if (part.type !== 'text') return '';
-				return parts[index - 1]?.type === 'image' ? part.text.replace(/^ /, '') : part.text;
-			})
-			.join('');
+		if (count) inputDraft.value = withoutImageMarkers(inputDraft.value, count);
 	},
 );
 
