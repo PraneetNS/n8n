@@ -4147,8 +4147,9 @@ export interface IWorkflowExecutionDataProcess {
 	/** Encrypted credential context for a triggered execution. */
 	encryptedRunnerIdentity?: string;
 	/**
-	 * The n8n user that the trigger verified as its caller, for "Run by". Unlike
-	 * `userId`, never the user who published the workflow.
+	 * The n8n user that n8n verified as the caller, for "Run by": the caller of a
+	 * trigger with n8n user auth, or the visitor of an app. Unlike `userId`, never
+	 * the user who published the workflow.
 	 */
 	triggerUserId?: string;
 	/** Parent evaluation TestRun.id, exposed to expressions as `$evaluation.runId`. */
@@ -4648,10 +4649,8 @@ export interface ExecutionSummary {
 		[key: string]: IExecutionSummaryNodeExecutionResult;
 	};
 	usedPrivateCredentials?: boolean;
-	/** The agent whose workflow tool started this execution. */
-	startedByAgentId?: string | null;
-	/** The user who started this manual execution. */
-	startedByUserId?: string | null;
+	/** The account that started this execution: a person, or the service account of an agent. */
+	startedById?: string | null;
 	annotation?: {
 		vote?: AnnotationVote | null;
 		tags: Array<{
@@ -4846,6 +4845,7 @@ export interface IUserSettings {
 	easyAIWorkflowOnboarded?: boolean;
 	userClaimedAiCredits?: boolean;
 	dismissedCallouts?: Record<string, boolean>;
+	locale?: string;
 	instanceAi?: {
 		credentialId?: string | null;
 		modelName?: string;

@@ -272,49 +272,41 @@ describe('ActiveExecutions', () => {
 		},
 	);
 
-	test('Should store the user who starts a manual execution', async () => {
-		await activeExecutions.addNewRun(executionData, admission);
+	const startedByIdOfCall = () =>
+		executionPersistence.createForAdmittedRun.mock.calls[0][0].startedById;
 
-		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject({
-			startedByAgentId: null,
-			startedByUserId: executionData.userId,
-		});
-	});
-
-	test.each(['chat', 'retry', 'evaluation'] as const)(
+	test.each(['manual', 'chat', 'retry', 'evaluation'] as const)(
 		'Should store the user who starts a %s execution',
 		async (executionMode) => {
 			await activeExecutions.addNewRun({ ...executionData, executionMode }, admission);
 
-			expect(executionPersistence.createForAdmittedRun.mock.calls[0][0].startedByUserId).toBe(
-				executionData.userId,
-			);
+			expect(startedByIdOfCall()).toBe(executionData.userId);
 		},
 	);
 
 	// For these modes, `userId` can be the user who published the workflow.
 	test.each(['trigger', 'webhook'] as const)(
-		'Should store no user for a %s execution',
+		'Should store no account for a %s execution',
 		async (executionMode) => {
 			await activeExecutions.addNewRun({ ...executionData, executionMode }, admission);
 
-			expect(executionPersistence.createForAdmittedRun.mock.calls[0][0].startedByUserId).toBeNull();
+			expect(startedByIdOfCall()).toBeNull();
 		},
 	);
 
-	test('Should store the caller that a trigger verified', async () => {
+	test.each([
+		['the caller that a trigger verified', 'webhook'],
+		['the visitor of an app', 'integrated'],
+	] as const)('Should store %s', async (_case, executionMode) => {
 		await activeExecutions.addNewRun(
-			{ ...executionData, executionMode: 'webhook', triggerUserId: 'caller-1' },
+			{ ...executionData, executionMode, triggerUserId: 'caller-1' },
 			admission,
 		);
 
-		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject({
-			startedByAgentId: null,
-			startedByUserId: 'caller-1',
-		});
+		expect(startedByIdOfCall()).toBe('caller-1');
 	});
 
-	const agentToolRunData = () => {
+	const agentToolRunData = (agentServiceAccountId?: string) => {
 		const runData = createEmptyRunExecutionData();
 		runData.parentAgentRun = {
 			agentId: 'agent-1',
@@ -322,37 +314,49 @@ describe('ActiveExecutions', () => {
 			threadId: 'thread-1',
 			runId: 'run-1',
 			toolCallId: 'tool-call-1',
+			...(agentServiceAccountId && { agentServiceAccountId }),
 		};
 		return runData;
 	};
 
-	test('Should store the agent whose workflow tool starts an execution', async () => {
+	test('Should store the account of the agent whose workflow tool starts an execution', async () => {
 		await activeExecutions.addNewRun(
 			{
 				...executionData,
 				executionMode: 'integrated',
+				executionData: agentToolRunData('agent-account-1'),
+			},
+			admission,
+		);
+
+		expect(startedByIdOfCall()).toBe('agent-account-1');
+	});
+
+	test('Should store no account for an inline agent, which has none, and not the user', async () => {
+		await activeExecutions.addNewRun(
+			{
+				...executionData,
+				executionMode: 'integrated',
+				triggerUserId: 'caller-1',
 				executionData: agentToolRunData(),
 			},
 			admission,
 		);
 
-		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject({
-			startedByAgentId: 'agent-1',
-			startedByUserId: null,
-		});
+		expect(startedByIdOfCall()).toBeNull();
 	});
 
-	test('Should store no agent for a retry, which copies the run data of the agent tool run', async () => {
+	test('Should store the retrier, not the agent, for a retry of an agent tool run', async () => {
 		await activeExecutions.addNewRun(
 			{
 				...executionData,
 				executionMode: 'retry',
-				executionData: agentToolRunData(),
+				executionData: agentToolRunData('agent-account-1'),
 			},
 			admission,
 		);
 
-		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0].startedByAgentId).toBeNull();
+		expect(startedByIdOfCall()).toBe(executionData.userId);
 	});
 
 	const subExecutionRunData = () => {
@@ -361,11 +365,8 @@ describe('ActiveExecutions', () => {
 		return runData;
 	};
 
-	test.each([
-		{ startedByAgentId: 'agent-1', startedByUserId: null },
-		{ startedByAgentId: null, startedByUserId: 'user-1' },
-	])('Should copy who started the parent to a sub-execution: %o', async (parent) => {
-		executionRepository.findStartedBy.mockResolvedValueOnce(parent);
+	test('Should copy who started the parent to a sub-execution', async () => {
+		executionRepository.findStartedBy.mockResolvedValueOnce({ startedById: 'agent-account-1' });
 
 		await activeExecutions.addNewRun(
 			{ ...executionData, executionMode: 'integrated', executionData: subExecutionRunData() },
@@ -373,7 +374,7 @@ describe('ActiveExecutions', () => {
 		);
 
 		expect(executionRepository.findStartedBy).toHaveBeenCalledWith('parent-1');
-		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject(parent);
+		expect(startedByIdOfCall()).toBe('agent-account-1');
 	});
 
 	test('Should store nobody for a sub-execution whose parent is not found', async () => {
@@ -384,10 +385,7 @@ describe('ActiveExecutions', () => {
 			admission,
 		);
 
-		expect(executionPersistence.createForAdmittedRun.mock.calls[0][0]).toMatchObject({
-			startedByAgentId: null,
-			startedByUserId: null,
-		});
+		expect(startedByIdOfCall()).toBeNull();
 	});
 
 	test('Should record the starter of a new execution', async () => {

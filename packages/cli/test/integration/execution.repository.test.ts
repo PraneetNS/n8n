@@ -128,7 +128,7 @@ describe('UserRepository', () => {
 
 		test('selects who started the execution', async () => {
 			const workflow = await createWorkflow({}, owner);
-			await createExecution({ startedByAgentId: 'agent-1', startedByUserId: owner.id }, workflow);
+			await createExecution({ startedById: owner.id }, workflow);
 
 			const [summary] = await executionRepository.findManyByRangeQuery({
 				workflowId: workflow.id,
@@ -137,18 +137,14 @@ describe('UserRepository', () => {
 				range: { limit: 10 },
 			});
 
-			expect(summary.startedByAgentId).toBe('agent-1');
-			expect(summary.startedByUserId).toBe(owner.id);
+			expect(summary.startedById).toBe(owner.id);
 		});
 	});
 
 	describe('findSingleExecution', () => {
 		test('does not return who started the execution', async () => {
 			const workflow = await createWorkflow({}, owner);
-			const execution = await createExecution(
-				{ startedByAgentId: 'agent-1', startedByUserId: owner.id },
-				workflow,
-			);
+			const execution = await createExecution({ startedById: owner.id }, workflow);
 
 			const found = await executionRepository.findSingleExecution(execution.id, {
 				includeData: true,
@@ -156,8 +152,7 @@ describe('UserRepository', () => {
 			});
 
 			expect(found).toBeDefined();
-			expect(found).not.toHaveProperty('startedByAgentId');
-			expect(found).not.toHaveProperty('startedByUserId');
+			expect(found).not.toHaveProperty('startedById');
 		});
 	});
 

@@ -21,9 +21,15 @@ const props = withDefaults(
 
 const locale = useI18n();
 
-/** A deleted agent or a user without a name. These get a muted label, not a name. */
+/** A deleted account or agent, or a user without a name. These get a muted label, not a name. */
 const placeholder = computed(() => {
 	const { runBy } = props;
+	if (runBy.kind === 'deleted') {
+		return {
+			name: locale.baseText('executionDetails.runBy.deletedAccountName'),
+			sentence: locale.baseText('executionDetails.runBy.deletedAccount'),
+		};
+	}
 	if (runBy.kind === 'agent') {
 		return runBy.agent.status === 'deleted'
 			? {
@@ -40,6 +46,13 @@ const placeholder = computed(() => {
 			};
 });
 
+/** A deleted account gets an avatar without initials. */
+const avatarName = computed(() =>
+	props.runBy.kind === 'user'
+		? { firstName: props.runBy.firstName, lastName: props.runBy.lastName }
+		: { firstName: null, lastName: null },
+);
+
 const userName = computed(() =>
 	props.runBy.kind === 'user'
 		? `${props.runBy.firstName ?? ''} ${props.runBy.lastName ?? ''}`.trim()
@@ -50,7 +63,8 @@ const name = computed(() => {
 	const { runBy } = props;
 	if (placeholder.value) return placeholder.value.name;
 	if (runBy.kind === 'user') return userName.value;
-	return runBy.agent.status === 'found' ? runBy.agent.name : '';
+	if (runBy.kind === 'agent' && runBy.agent.status === 'found') return runBy.agent.name;
+	return '';
 });
 
 const sentence = computed(
@@ -63,7 +77,9 @@ const sentence = computed(
 const agentRoute = computed(() => {
 	const { runBy } = props;
 	if (props.variant !== 'sentence' || runBy.kind !== 'agent') return undefined;
-	if (runBy.agent.status !== 'found' || !runBy.agent.canOpen) return undefined;
+	// An instance agent has no project, so no page to open.
+	if (runBy.agent.status !== 'found' || !runBy.agent.canOpen || runBy.agent.projectId === null)
+		return undefined;
 	return {
 		name: AGENT_BUILDER_VIEW,
 		params: { projectId: runBy.agent.projectId, agentId: runBy.agent.agentId },
@@ -77,14 +93,24 @@ const agentRoute = computed(() => {
 			<span v-if="runBy.kind === 'agent'" :class="$style.botAvatar" aria-hidden="true">
 				<N8nIcon icon="bot" :size="12" />
 			</span>
-			<N8nAvatar v-else :first-name="runBy.firstName" :last-name="runBy.lastName" size="xsmall" />
+			<N8nAvatar
+				v-else
+				:first-name="avatarName.firstName"
+				:last-name="avatarName.lastName"
+				size="xsmall"
+			/>
 		</span>
 	</N8nTooltip>
 	<N8nText v-else :class="$style.runBy" color="text-base" size="medium">
 		<span v-if="runBy.kind === 'agent'" :class="$style.botAvatar" aria-hidden="true">
 			<N8nIcon icon="bot" :size="12" />
 		</span>
-		<N8nAvatar v-else :first-name="runBy.firstName" :last-name="runBy.lastName" size="xsmall" />
+		<N8nAvatar
+			v-else
+			:first-name="avatarName.firstName"
+			:last-name="avatarName.lastName"
+			size="xsmall"
+		/>
 		<template v-if="variant === 'name'">
 			<span :class="placeholder ? $style.muted : $style.name">{{ name }}</span>
 		</template>
@@ -126,7 +152,7 @@ const agentRoute = computed(() => {
 	height: var(--spacing--md);
 	flex-shrink: 0;
 	color: var(--text-color--subtle);
-	background-color: var(--background--light-2);
+	background-color: var(--background--subtle);
 	border: var(--border);
 	border-radius: var(--radius--xs);
 }

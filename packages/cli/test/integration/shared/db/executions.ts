@@ -51,8 +51,7 @@ export async function createExecution(
 		binaryDataSizeBytes,
 		workflowVersionId,
 		tracingContext,
-		startedByAgentId,
-		startedByUserId,
+		startedById,
 	} = attributes;
 
 	const execution = await Container.get(ExecutionRepository).save({
@@ -69,8 +68,7 @@ export async function createExecution(
 		...(binaryDataSizeBytes !== undefined && { binaryDataSizeBytes }),
 		...(workflowVersionId !== undefined && { workflowVersionId }),
 		...(tracingContext !== undefined && { tracingContext }),
-		...(startedByAgentId !== undefined && { startedByAgentId }),
-		...(startedByUserId !== undefined && { startedByUserId }),
+		...(startedById !== undefined && { startedById }),
 	});
 
 	if (metadata?.length) {

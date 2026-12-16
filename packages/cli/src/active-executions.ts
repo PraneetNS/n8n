@@ -123,38 +123,34 @@ export class ActiveExecutions {
 		});
 	}
 
-	/** Who started a new execution, for the "Run by" of the execution lists. */
+	/**
+	 * The account that started a new execution, for the "Run by" of the execution
+	 * lists: a person, or the service account of an agent.
+	 */
 	private async startedBy({
 		executionMode: mode,
 		executionData: runData,
 		userId,
 		triggerUserId,
-	}: IWorkflowExecutionDataProcess): Promise<
-		Pick<CreateExecutionPayload, 'startedByAgentId' | 'startedByUserId'>
-	> {
+	}: IWorkflowExecutionDataProcess): Promise<Pick<CreateExecutionPayload, 'startedById'>> {
 		// A retry copies the run data of the original execution, but its caller starts it.
-		const agentId = mode === 'retry' ? undefined : runData?.parentAgentRun?.agentId;
-		if (agentId) return { startedByAgentId: agentId, startedByUserId: null };
+		const agentRun = mode === 'retry' ? undefined : runData?.parentAgentRun;
+		// An inline agent has no account. Its run is still the agent's, not a person's.
+		if (agentRun) return { startedById: agentRun.agentServiceAccountId ?? null };
 
 		// A sub-execution is run by whoever ran its parent.
 		const parentId = mode === 'integrated' ? runData?.parentExecution?.executionId : undefined;
 		if (parentId) {
 			const parent = await this.executionRepository.findStartedBy(parentId);
-			return {
-				startedByAgentId: parent?.startedByAgentId ?? null,
-				startedByUserId: parent?.startedByUserId ?? null,
-			};
+			return { startedById: parent?.startedById ?? null };
 		}
 
-		// A trigger that verified its caller, for example a Chat trigger with n8n user auth.
-		if (triggerUserId) return { startedByAgentId: null, startedByUserId: triggerUserId };
+		// A caller that n8n verified: a trigger with n8n user auth, or an app visitor.
+		if (triggerUserId) return { startedById: triggerUserId };
 
 		// In other modes, `userId` can be the user who published the workflow, not the
 		// one who asked for this run.
-		return {
-			startedByAgentId: null,
-			startedByUserId: PERSON_STARTED_MODES.has(mode) ? (userId ?? null) : null,
-		};
+		return { startedById: PERSON_STARTED_MODES.has(mode) ? (userId ?? null) : null };
 	}
 
 	private async add(

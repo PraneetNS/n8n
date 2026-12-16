@@ -121,8 +121,7 @@ describe('ExecutionService', () => {
 				jsonSizeBytes: 0,
 				binaryDataSizeBytes: 0,
 				usedPrivateCredentials: false,
-				startedByAgentId: null,
-				startedByUserId: null,
+				startedById: null,
 				annotation: {
 					tags: expect.arrayContaining([]),
 					vote: null,
@@ -965,8 +964,7 @@ describe('ExecutionService', () => {
 			jsonSizeBytes: 0,
 			binaryDataSizeBytes: 0,
 			usedPrivateCredentials: false,
-			startedByAgentId: null,
-			startedByUserId: null,
+			startedById: null,
 		};
 
 		afterEach(async () => {

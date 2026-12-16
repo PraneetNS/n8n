@@ -1,3 +1,4 @@
+import type { ModuleRegistry } from '@n8n/backend-common';
 import type { ProjectScopeService } from '@n8n/backend-services';
 import type { User } from '@n8n/db';
 import { mock } from 'vitest-mock-extended';
@@ -8,10 +9,29 @@ import type { AgentRepository } from '../repositories/agent.repository';
 describe('AgentRunAttributionService', () => {
 	const agentRepository = mock<AgentRepository>();
 	const projectScopeService = mock<ProjectScopeService>();
-	const service = new AgentRunAttributionService(agentRepository, projectScopeService);
+	const moduleRegistry = mock<ModuleRegistry>();
+	const service = new AgentRunAttributionService(
+		agentRepository,
+		projectScopeService,
+		moduleRegistry,
+	);
 	const user = mock<User>({ id: 'user-1' });
 
-	beforeEach(() => vi.resetAllMocks());
+	beforeEach(() => {
+		vi.resetAllMocks();
+		moduleRegistry.isActive.mockReturnValue(true);
+	});
+
+	it('names no agent when the agents module is not active, so the agent table is not read', async () => {
+		moduleRegistry.isActive.mockReturnValue(false);
+
+		await expect(
+			service.resolve(user, { agentId: 'agent-1', agentServiceAccountId: 'account-1' }),
+		).resolves.toBeUndefined();
+		expect(moduleRegistry.isActive).toHaveBeenCalledWith('agents');
+		expect(agentRepository.findNameAndProjectByIdentityId).not.toHaveBeenCalled();
+		expect(agentRepository.findNameAndProjectById).not.toHaveBeenCalled();
+	});
 
 	it('returns the agent name and lets a viewer with agent:read open it', async () => {
 		agentRepository.findNameAndProjectById.mockResolvedValue({
@@ -45,6 +65,36 @@ describe('AgentRunAttributionService', () => {
 		});
 	});
 
+	it('finds the agent through its account and names an instance agent without a link', async () => {
+		agentRepository.findNameAndProjectByIdentityId.mockResolvedValue({
+			id: 'instance-agent',
+			name: 'Builder',
+			projectId: null,
+		});
+
+		await expect(
+			service.resolve(user, { agentId: 'instance-agent', agentServiceAccountId: 'account-1' }),
+		).resolves.toEqual({
+			status: 'found',
+			agentId: 'instance-agent',
+			projectId: null,
+			name: 'Builder',
+			canOpen: false,
+		});
+		expect(agentRepository.findNameAndProjectByIdentityId).toHaveBeenCalledWith('account-1');
+		expect(agentRepository.findNameAndProjectById).not.toHaveBeenCalled();
+		expect(projectScopeService.hasScopes).not.toHaveBeenCalled();
+	});
+
+	it('reports a deleted agent when its account is gone', async () => {
+		agentRepository.findNameAndProjectByIdentityId.mockResolvedValue(null);
+
+		await expect(
+			service.resolve(user, { agentId: 'agent-1', agentServiceAccountId: 'account-1' }),
+		).resolves.toEqual({ status: 'deleted' });
+		expect(agentRepository.findNameAndProjectById).not.toHaveBeenCalled();
+	});
+
 	it('reports a deleted agent', async () => {
 		agentRepository.findNameAndProjectById.mockResolvedValue(null);
 
@@ -54,42 +104,70 @@ describe('AgentRunAttributionService', () => {
 		expect(projectScopeService.hasScopes).not.toHaveBeenCalled();
 	});
 
-	describe('resolveMany', () => {
-		it('resolves each agent once and checks each project once', async () => {
-			agentRepository.findProjectAgentNamesByIds.mockResolvedValue([
-				{ id: 'agent-1', name: 'Support Agent', projectId: 'project-1' },
-				{ id: 'agent-2', name: 'Sales Agent', projectId: 'project-1' },
+	describe('resolveAccounts', () => {
+		it('maps each agent account to its agent and checks each project once', async () => {
+			agentRepository.findNamesAndProjectsByIdentityIds.mockResolvedValue([
+				{ identityId: 'account-1', id: 'agent-1', name: 'Support Agent', projectId: 'project-1' },
+				{ identityId: 'account-2', id: 'agent-2', name: 'Sales Agent', projectId: 'project-1' },
+				{ identityId: 'account-3', id: 'instance-agent', name: 'Builder', projectId: null },
 			]);
 			projectScopeService.hasScopes.mockResolvedValue(true);
 
-			const result = await service.resolveMany(user, ['agent-1', 'agent-2', 'agent-1', 'gone']);
+			const result = await service.resolveAccounts(user, [
+				'account-1',
+				'account-2',
+				'account-3',
+				'person-1',
+			]);
 
-			expect(agentRepository.findProjectAgentNamesByIds).toHaveBeenCalledWith([
-				'agent-1',
-				'agent-2',
-				'gone',
+			expect(agentRepository.findNamesAndProjectsByIdentityIds).toHaveBeenCalledWith([
+				'account-1',
+				'account-2',
+				'account-3',
+				'person-1',
 			]);
 			expect(projectScopeService.hasScopes).toHaveBeenCalledTimes(1);
-			expect(result.get('agent-1')).toEqual({
+			expect(projectScopeService.hasScopes).toHaveBeenCalledWith(user, 'project-1', ['agent:read']);
+			expect(result.get('account-1')).toEqual({
 				status: 'found',
 				agentId: 'agent-1',
 				projectId: 'project-1',
 				name: 'Support Agent',
 				canOpen: true,
 			});
-			expect(result.get('agent-2')).toMatchObject({ name: 'Sales Agent', canOpen: true });
-			expect(result.get('gone')).toEqual({ status: 'deleted' });
+			expect(result.get('account-2')).toMatchObject({ name: 'Sales Agent', canOpen: true });
+			expect(result.get('account-3')).toEqual({
+				status: 'found',
+				agentId: 'instance-agent',
+				projectId: null,
+				name: 'Builder',
+				canOpen: false,
+			});
+			// An account that belongs to no agent is for the caller to name.
+			expect(result.has('person-1')).toBe(false);
 		});
 
 		it('returns no open access for a project without agent:read', async () => {
-			agentRepository.findProjectAgentNamesByIds.mockResolvedValue([
-				{ id: 'agent-1', name: 'Support Agent', projectId: 'project-1' },
+			agentRepository.findNamesAndProjectsByIdentityIds.mockResolvedValue([
+				{ identityId: 'account-1', id: 'agent-1', name: 'Support Agent', projectId: 'project-1' },
 			]);
 			projectScopeService.hasScopes.mockResolvedValue(false);
 
-			const result = await service.resolveMany(user, ['agent-1']);
+			const result = await service.resolveAccounts(user, ['account-1']);
 
-			expect(result.get('agent-1')).toMatchObject({ status: 'found', canOpen: false });
+			expect(result.get('account-1')).toMatchObject({ status: 'found', canOpen: false });
+		});
+
+		it.each([
+			['the agents module is not active', false, ['account-1']],
+			['there are no accounts', true, []],
+		])('reads nothing when %s', async (_case, active, accountIds) => {
+			moduleRegistry.isActive.mockReturnValue(active);
+
+			const result = await service.resolveAccounts(user, accountIds);
+
+			expect(result.size).toBe(0);
+			expect(agentRepository.findNamesAndProjectsByIdentityIds).not.toHaveBeenCalled();
 		});
 	});
 });

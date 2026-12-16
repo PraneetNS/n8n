@@ -16,8 +16,7 @@
 | retryOf | varchar |  | true |  |  |  |
 | retrySuccessId | varchar |  | true |  |  |  |
 | startedAt | timestamp(3) with time zone |  | true |  |  |  |
-| startedByAgentId | varchar(36) | NULL::character varying | true |  |  | ID of the agent whose workflow tool started this execution. Kept after the agent is deleted. |
-| startedByUserId | uuid |  | true |  |  | ID of the user who started this manual execution. Null for every other mode. |
+| startedById | uuid |  | true |  |  | ID of the account (person or agent service account) that started this execution. Kept after the account is deleted. |
 | status | varchar |  | false |  |  |  |
 | stoppedAt | timestamp(3) with time zone |  | true |  |  |  |
 | storedAt | varchar(2) | 'db'::character varying | false |  |  |  |
@@ -85,8 +84,7 @@ erDiagram
   varchar retryOf
   varchar retrySuccessId
   timestamp_3__with_time_zone startedAt
-  varchar_36_ startedByAgentId
-  uuid startedByUserId
+  uuid startedById
   varchar status
   timestamp_3__with_time_zone stoppedAt
   varchar_2_ storedAt

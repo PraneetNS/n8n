@@ -1232,12 +1232,10 @@ export class ExecutionRepository extends BaseRepository<ExecutionEntity> {
 	}
 
 	/** Returns who started an execution, for a sub-execution to copy. */
-	async findStartedBy(
-		executionId: string,
-	): Promise<Pick<ExecutionEntity, 'startedByAgentId' | 'startedByUserId'> | null> {
+	async findStartedBy(executionId: string): Promise<Pick<ExecutionEntity, 'startedById'> | null> {
 		return await this.findOne({
 			where: { id: executionId },
-			select: { startedByAgentId: true, startedByUserId: true },
+			select: { startedById: true },
 		});
 	}
 
@@ -1261,8 +1259,7 @@ export class ExecutionRepository extends BaseRepository<ExecutionEntity> {
 		startedAt: true,
 		stoppedAt: true,
 		usedPrivateCredentials: true,
-		startedByAgentId: true,
-		startedByUserId: true,
+		startedById: true,
 	};
 
 	private annotationFields = {

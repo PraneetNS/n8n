@@ -37,6 +37,12 @@ const agent = (canOpen: boolean): RunBy => ({
 const deletedAgent: RunBy = { kind: 'agent', agent: { status: 'deleted' } };
 const user: RunBy = { kind: 'user', firstName: 'Ada', lastName: 'Lovelace' };
 const unnamedUser: RunBy = { kind: 'user', firstName: null, lastName: null };
+const deletedAccount: RunBy = { kind: 'deleted' };
+// The server never lets a viewer open an instance agent, but the route needs a project.
+const instanceAgent: RunBy = {
+	kind: 'agent',
+	agent: { status: 'found', agentId: 'builder', projectId: null, name: 'Builder', canOpen: true },
+};
 
 describe('ExecutionRunBy', () => {
 	beforeEach(() => {
@@ -78,6 +84,19 @@ describe('ExecutionRunBy', () => {
 
 			expect(container).toHaveTextContent('Run by an unnamed user');
 		});
+
+		it('names a deleted account', () => {
+			const { container } = renderComponent({ props: { runBy: deletedAccount } });
+
+			expect(container).toHaveTextContent('Run by a deleted account');
+		});
+
+		it('names an instance agent without a link, because it has no project', () => {
+			const { container, queryByRole } = renderComponent({ props: { runBy: instanceAgent } });
+
+			expect(container).toHaveTextContent('Run by Builder');
+			expect(queryByRole('link')).not.toBeInTheDocument();
+		});
 	});
 
 	describe('name variant', () => {
@@ -86,6 +105,7 @@ describe('ExecutionRunBy', () => {
 			['a deleted agent', deletedAgent, 'Deleted agent'],
 			['a user', user, 'Ada Lovelace'],
 			['a user without a name', unnamedUser, 'Unnamed user'],
+			['a deleted account', deletedAccount, 'Deleted account'],
 		])('shows the name of %s without a link', (_case, runBy, name) => {
 			const { container, queryByRole } = renderComponent({ props: { runBy, variant: 'name' } });
 
