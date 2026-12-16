@@ -6,6 +6,7 @@ import type {
 	TransactionRunner,
 } from '@n8n/db';
 import { BadRequestError, ConflictError, NotFoundError } from '@n8n/errors';
+import { QueryFailedError } from '@n8n/typeorm';
 import { mock } from 'vitest-mock-extended';
 
 import { CustomPropertiesService } from '../custom-properties.service';
@@ -140,6 +141,26 @@ describe('CustomPropertiesService', () => {
 
 			await expect(service.create(actor, body, ctx)).rejects.toThrow(ConflictError);
 			expect(definitions.insertRow).not.toHaveBeenCalled();
+		});
+
+		it('refuses with ConflictError when a create at the same time inserts the key first', async () => {
+			definitions.insertRow.mockRejectedValue(
+				new QueryFailedError(
+					'INSERT',
+					[],
+					Object.assign(new Error('duplicate key'), { code: '23505' }),
+				),
+			);
+
+			await expect(service.create(actor, body, ctx)).rejects.toThrow(ConflictError);
+		});
+
+		it('refuses an option label that is too long in lowercase', async () => {
+			// 'İ' has one character, but two characters in lowercase.
+			await expect(
+				service.create(actor, { ...body, options: ['İ'.repeat(128)] }, ctx),
+			).rejects.toThrow(BadRequestError);
+			expect(transactionRunner.run).not.toHaveBeenCalled();
 		});
 
 		it.each([
@@ -423,6 +444,13 @@ describe('CustomPropertiesService', () => {
 			await expect(service.findOrCreateOptions('def-1', ['  '], ctx)).rejects.toThrow(
 				BadRequestError,
 			);
+		});
+
+		it('refuses a label that is too long in lowercase', async () => {
+			await expect(service.findOrCreateOptions('def-1', ['İ'.repeat(128)], ctx)).rejects.toThrow(
+				BadRequestError,
+			);
+			expect(transactionRunner.run).not.toHaveBeenCalled();
 		});
 
 		it('refuses a definition of the user type', async () => {

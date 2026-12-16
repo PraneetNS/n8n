@@ -15,6 +15,7 @@ import {
 	type CustomPropertyOption,
 	type CustomPropertyResourceType,
 	type CustomPropertyType,
+	isUniqueConstraintError,
 	type OperationContext,
 	TransactionRunner,
 } from '@n8n/db';
@@ -35,8 +36,20 @@ const selectTypes: ReadonlySet<CustomPropertyType> = new Set(CUSTOM_PROPERTY_SEL
 
 const isSelectType = (type: CustomPropertyType) => selectTypes.has(type);
 
-/** The case-insensitive form of a label. Option labels are unique in this form. */
-const toLabelKey = (label: string) => label.toLowerCase();
+/**
+ * The case-insensitive form of a label. Option labels are unique in this form.
+ * Lowercase can make a label longer (for example `İ` becomes two characters),
+ * so the key must also fit in the `labelKey` column.
+ */
+function toLabelKey(label: string) {
+	const labelKey = label.toLowerCase();
+	if (labelKey.length > CUSTOM_PROPERTY_LABEL_MAX_LENGTH) {
+		throw new BadRequestError(
+			`The option "${label}" is too long. An option label must have a maximum of ${CUSTOM_PROPERTY_LABEL_MAX_LENGTH} characters in lowercase.`,
+		);
+	}
+	return labelKey;
+}
 
 const sameResourceTypes = (a: CustomPropertyResourceType[], b: CustomPropertyResourceType[]) =>
 	a.length === b.length && a.every((type) => b.includes(type));
@@ -148,10 +161,15 @@ export class CustomPropertiesService {
 				throw new ConflictError(`A custom property with the key "${key}" already exists`);
 			}
 
-			const created = await this.definitionRepository.insertRow(
-				{ key, label, type, required, appliesTo },
-				txCtx,
-			);
+			// A create at the same time can insert the same key after the check above.
+			const created = await this.definitionRepository
+				.insertRow({ key, label, type, required, appliesTo }, txCtx)
+				.catch((error: unknown) => {
+					if (isUniqueConstraintError(error)) {
+						throw new ConflictError(`A custom property with the key "${key}" already exists`);
+					}
+					throw error;
+				});
 			await this.optionRepository.insertRows(
 				options.map((optionLabel, position) => ({
 					definitionId: created.id,
