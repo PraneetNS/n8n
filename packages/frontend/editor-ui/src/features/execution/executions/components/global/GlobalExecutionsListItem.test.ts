@@ -474,23 +474,10 @@ describe('GlobalExecutionsListItem', () => {
 		expect(getByTestId('execution-run-by')).toHaveTextContent('Ada Lovelace');
 	});
 
-	it.each([
-		['webhook', 'Webhook'],
-		['trigger', 'Trigger'],
-	])('names the source of a %s execution that no account started', (mode, label) => {
+	it('leaves the column empty when no account is recorded', () => {
 		const { getByTestId } = renderComponent({
 			props: {
-				execution: { status: 'success', id: 123, mode },
-			} as unknown as ExecutionSummary,
-		});
-
-		expect(getByTestId('execution-run-by')).toHaveTextContent(label);
-	});
-
-	it('leaves the column empty for a manual execution with no recorded account', () => {
-		const { getByTestId } = renderComponent({
-			props: {
-				execution: { status: 'success', id: 123, mode: 'manual' },
+				execution: { status: 'success', id: 123, mode: 'webhook' },
 			} as unknown as ExecutionSummary,
 		});
 
