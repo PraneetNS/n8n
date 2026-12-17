@@ -4147,9 +4147,10 @@ export interface IWorkflowExecutionDataProcess {
 	/** Encrypted credential context for a triggered execution. */
 	encryptedRunnerIdentity?: string;
 	/**
-	 * The n8n user that n8n verified as the caller, for "Run by": the caller of a
-	 * trigger with n8n user auth, or the visitor of an app. Unlike `userId`, never
-	 * the user who published the workflow.
+	 * The n8n user that n8n verified as the caller, for "Started by": the caller of a
+	 * trigger with n8n user auth, the visitor of an app, or the user who ran the
+	 * workflow from the assistant or an MCP client. Unlike `userId`, never the user
+	 * who published the workflow.
 	 */
 	triggerUserId?: string;
 	/** Parent evaluation TestRun.id, exposed to expressions as `$evaluation.runId`. */

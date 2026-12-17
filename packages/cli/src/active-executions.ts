@@ -146,7 +146,8 @@ export class ActiveExecutions {
 			}
 		}
 
-		// A caller that n8n verified: a trigger with n8n user auth, or an app visitor.
+		// A caller that n8n verified: a trigger with n8n user auth, an app visitor, or a user
+		// who ran the workflow from the assistant or an MCP client.
 		if (triggerUserId) return { startedById: triggerUserId };
 
 		// In other modes, `userId` can be the user who published the workflow, not the
