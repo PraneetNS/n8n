@@ -1,14 +1,15 @@
 <script lang="ts" setup>
+import type { IconName } from '@n8n/design-system';
 import { N8nAvatar, N8nIcon, N8nText, N8nTooltip } from '@n8n/design-system';
 import { useI18n } from '@n8n/i18n';
 import { computed } from 'vue';
 import { I18nT } from 'vue-i18n';
 import { AGENT_BUILDER_VIEW } from '@/features/agents/constants';
-import type { ExecutionRunBy as RunBy } from '@n8n/api-types';
+import type { ExecutionSourceMode, ExecutionStarter } from '../executionStarter';
 
 const props = withDefaults(
 	defineProps<{
-		runBy: RunBy;
+		runBy: ExecutionStarter;
 		/**
 		 * `sentence`: "Started by <name>", for the execution header.
 		 * `name`: the avatar and the name, for the executions table.
@@ -21,15 +22,63 @@ const props = withDefaults(
 
 const locale = useI18n();
 
-/** An agent gets an icon in place of an avatar. */
-const isAgent = computed(() => props.runBy.kind === 'agent');
+type Source = { icon: IconName; name: string; sentence: string; explanation: string };
+
+const SOURCES: Record<ExecutionSourceMode, () => Source> = {
+	webhook: () => ({
+		icon: 'webhook',
+		name: locale.baseText('executionDetails.source.webhook'),
+		sentence: locale.baseText('executionDetails.source.webhook.sentence'),
+		explanation: locale.baseText('executionDetails.source.webhook.explanation'),
+	}),
+	trigger: () => ({
+		icon: 'zap',
+		name: locale.baseText('executionDetails.source.trigger'),
+		sentence: locale.baseText('executionDetails.source.trigger.sentence'),
+		explanation: locale.baseText('executionDetails.source.trigger.explanation'),
+	}),
+	error: () => ({
+		icon: 'triangle-alert',
+		name: locale.baseText('executionDetails.source.error'),
+		sentence: locale.baseText('executionDetails.source.error.sentence'),
+		explanation: locale.baseText('executionDetails.source.error.explanation'),
+	}),
+	integrated: () => ({
+		icon: 'workflow',
+		name: locale.baseText('executionDetails.source.workflow'),
+		sentence: locale.baseText('executionDetails.source.workflow.sentence'),
+		explanation: locale.baseText('executionDetails.source.workflow.explanation'),
+	}),
+	cli: () => n8nSource(),
+	internal: () => n8nSource(),
+};
+
+function n8nSource(): Source {
+	return {
+		icon: 'n8n',
+		name: locale.baseText('executionDetails.source.n8n'),
+		sentence: locale.baseText('executionDetails.source.n8n.sentence'),
+		explanation: locale.baseText('executionDetails.source.n8n.explanation'),
+	};
+}
+
+/** No account started the execution. Its source gets a muted label and a tooltip that says why. */
+const source = computed(() =>
+	props.runBy.kind === 'source' ? SOURCES[props.runBy.mode]() : undefined,
+);
+
+/** The icon in place of an avatar, for an agent or a source. */
+const boxIcon = computed<IconName | undefined>(() =>
+	props.runBy.kind === 'agent' ? 'bot' : source.value?.icon,
+);
 
 /**
- * A deleted account or agent, or a user without a name.
+ * A deleted account or agent, a user without a name, or a source.
  * These get a muted label, not a name.
  */
 const placeholder = computed(() => {
 	const { runBy } = props;
+	if (source.value) return source.value;
 	if (runBy.kind === 'deleted') {
 		return {
 			name: locale.baseText('executionDetails.runBy.deletedAccountName'),
@@ -112,10 +161,18 @@ const agentRoute = computed(() => {
 </script>
 
 <template>
-	<N8nTooltip v-if="variant === 'avatar'" :content="sentence" placement="top">
-		<span :class="$style.avatarOnly" :aria-label="sentence" data-test-id="execution-run-by-avatar">
-			<span v-if="isAgent" :class="$style.botAvatar" aria-hidden="true">
-				<N8nIcon icon="bot" :size="12" />
+	<N8nTooltip
+		v-if="variant === 'avatar'"
+		:content="source?.explanation ?? sentence"
+		placement="top"
+	>
+		<span
+			:class="$style.avatarOnly"
+			:aria-label="source?.explanation ?? sentence"
+			data-test-id="execution-run-by-avatar"
+		>
+			<span v-if="boxIcon" :class="$style.botAvatar" aria-hidden="true">
+				<N8nIcon :icon="boxIcon" :size="12" />
 			</span>
 			<N8nAvatar
 				v-else
@@ -125,9 +182,22 @@ const agentRoute = computed(() => {
 			/>
 		</span>
 	</N8nTooltip>
+	<N8nTooltip v-else-if="source" :content="source.explanation" placement="top">
+		<N8nText
+			:class="$style.runBy"
+			color="text-base"
+			size="medium"
+			data-test-id="execution-run-by-source"
+		>
+			<span :class="$style.botAvatar" aria-hidden="true">
+				<N8nIcon :icon="source.icon" :size="12" />
+			</span>
+			<span :class="$style.muted">{{ variant === 'name' ? source.name : source.sentence }}</span>
+		</N8nText>
+	</N8nTooltip>
 	<N8nText v-else :class="$style.runBy" color="text-base" size="medium">
-		<span v-if="isAgent" :class="$style.botAvatar" aria-hidden="true">
-			<N8nIcon icon="bot" :size="12" />
+		<span v-if="boxIcon" :class="$style.botAvatar" aria-hidden="true">
+			<N8nIcon :icon="boxIcon" :size="12" />
 		</span>
 		<N8nAvatar
 			v-else
