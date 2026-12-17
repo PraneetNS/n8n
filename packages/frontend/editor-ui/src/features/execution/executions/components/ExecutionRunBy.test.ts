@@ -143,7 +143,7 @@ describe('ExecutionRunBy', () => {
 		it.each([
 			['webhook', 'Webhook', 'Started by a webhook'],
 			['trigger', 'Trigger', 'Started by a trigger'],
-			['error', 'Error workflow', 'Started by an error workflow'],
+			['error', 'Workflow error', 'Started by an error in another workflow'],
 			['cli', 'n8n', 'Started by n8n'],
 			['internal', 'n8n', 'Started by n8n'],
 			['integrated', 'Workflow call', 'Started by a workflow call'],
