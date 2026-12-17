@@ -9,7 +9,7 @@ import { DbConnection } from '@n8n/db';
 import { Container } from '@n8n/di';
 import { DataSource } from '@n8n/typeorm';
 
-const MIGRATION_NAME = 'AddStartedByToExecutionEntity1797417706739';
+const MIGRATION_NAME = 'AddStartedByToExecutionEntity1797500239407';
 const COLUMNS = ['startedById'];
 
 interface SqliteColumnInfo {
