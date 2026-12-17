@@ -28,11 +28,16 @@ yet. Turbo builds them first; the bare pnpm form does not.
 - `@n8n/stores` and `@n8n/composables` are **subpath-only** — import
   `@n8n/stores/settings.store`, not `@n8n/stores`.
 
-## Settings access
+## Project policies flag
 
-The execution limits settings UI stays hidden by default.
-Set `N8N_ENV_FEAT_EXECUTION_LIMITS_SETTINGS=true` to enable it.
-This flag does not affect the backend module or API.
+The project policies UI stays hidden by default.
+Set `N8N_ENV_FEAT_EXECUTION_LIMITS_PROJECT_POLICIES=true` to show it.
+Only the value `true` shows it.
+Each entry point of the project policies UI must check `canReadProjectPolicies`
+from `useExecutionLimitsAccess`. A project policies route must check it in a
+route guard, so that a direct link cannot open the route.
+This flag does not affect the instance policy, the backend module or the API.
+Remove the flag when the project policies UI is ready for release (GOV-645).
 
 ## Adding UI
 

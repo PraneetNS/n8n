@@ -6,7 +6,7 @@ import {
 	EXECUTION_LIMITS_READ_SCOPE,
 	EXECUTION_LIMITS_VIEW,
 } from '../execution-limits.constants';
-import { isExecutionLimitsSettingsFlagEnabled } from '../execution-limits.flag';
+import { isExecutionLimitsProjectPoliciesFlagEnabled } from '../execution-limits.flag';
 
 export function useExecutionLimitsAccess() {
 	const settingsStore = useSettingsStore();
@@ -14,11 +14,14 @@ export function useExecutionLimitsAccess() {
 
 	const canReadExecutionLimits = computed(
 		() =>
-			isExecutionLimitsSettingsFlagEnabled() &&
 			Boolean(settingsStore.isModuleActive(EXECUTION_LIMITS_MODULE_ID)) &&
 			Boolean(settingsStore.isEnterpriseFeatureEnabled.executionLimits) &&
 			rbacStore.hasScope(EXECUTION_LIMITS_READ_SCOPE),
 	);
 
-	return { canReadExecutionLimits, entryRouteName: EXECUTION_LIMITS_VIEW };
+	const canReadProjectPolicies = computed(
+		() => canReadExecutionLimits.value && isExecutionLimitsProjectPoliciesFlagEnabled(),
+	);
+
+	return { canReadExecutionLimits, canReadProjectPolicies, entryRouteName: EXECUTION_LIMITS_VIEW };
 }
