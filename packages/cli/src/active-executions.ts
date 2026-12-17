@@ -16,7 +16,6 @@ import type {
 	IWorkflowExecutionDataProcess,
 	StructuredChunk,
 	WebhookResponseMode,
-	WorkflowExecuteMode,
 } from 'n8n-workflow';
 import { ExecutionCancelledError, SystemShutdownExecutionCancelledError } from 'n8n-workflow';
 import { OperationalError } from '@n8n/errors';
@@ -28,6 +27,7 @@ import { ExecutionAlreadyResumingError } from '@/errors/execution-already-resumi
 import { ExecutionNotFoundError } from '@/errors/execution-not-found-error';
 import { UnsavedManualExecutionService } from '@/execution-lifecycle/unsaved-manual-execution.service';
 import { ExecutionCancelService } from '@/executions/execution-cancel.service';
+import { isUserInitiated } from '@/executions/execution.utils';
 import {
 	ExecutionPersistence,
 	type CreateExecutionOptions,
@@ -44,14 +44,6 @@ import { ConcurrencyCapacityReservation } from './concurrency/concurrency-capaci
 import { ConcurrencyControlService } from './concurrency/concurrency-control.service';
 
 const DEFAULT_CANCEL_WRITE_TIMEOUT_MS = 3 * Time.seconds.toMilliseconds;
-
-/** Modes where `userId` is the person who asked for the run. Same set as `isUserInitiated`. */
-const PERSON_STARTED_MODES: ReadonlySet<WorkflowExecuteMode> = new Set([
-	'manual',
-	'chat',
-	'retry',
-	'evaluation',
-]);
 
 type NewExecution = {
 	insert: (payload: CreateExecutionPayload, options: CreateExecutionOptions) => Promise<string>;
@@ -141,8 +133,17 @@ export class ActiveExecutions {
 		// A sub-execution is run by whoever ran its parent.
 		const parentId = mode === 'integrated' ? runData?.parentExecution?.executionId : undefined;
 		if (parentId) {
-			const parent = await this.executionRepository.findStartedBy(parentId);
-			return { startedById: parent?.startedById ?? null };
+			// The starter is only shown in the lists, so a failed lookup must not stop the run.
+			try {
+				const parent = await this.executionRepository.findStartedBy(parentId);
+				return { startedById: parent?.startedById ?? null };
+			} catch (error) {
+				this.logger.warn('Could not find who started the parent execution', {
+					parentExecutionId: parentId,
+					error: ensureError(error),
+				});
+				return { startedById: null };
+			}
 		}
 
 		// A caller that n8n verified: a trigger with n8n user auth, or an app visitor.
@@ -150,7 +151,7 @@ export class ActiveExecutions {
 
 		// In other modes, `userId` can be the user who published the workflow, not the
 		// one who asked for this run.
-		return { startedById: PERSON_STARTED_MODES.has(mode) ? (userId ?? null) : null };
+		return { startedById: isUserInitiated(mode) ? (userId ?? null) : null };
 	}
 
 	private async add(

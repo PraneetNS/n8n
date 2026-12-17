@@ -388,6 +388,22 @@ describe('ActiveExecutions', () => {
 		expect(startedByIdOfCall()).toBeNull();
 	});
 
+	test('Should start a sub-execution with nobody as starter when the parent lookup fails', async () => {
+		executionRepository.findStartedBy.mockRejectedValueOnce(new Error('connection lost'));
+
+		const executionId = await activeExecutions.addNewRun(
+			{ ...executionData, executionMode: 'integrated', executionData: subExecutionRunData() },
+			admission,
+		);
+
+		expect(executionId).toBe(FAKE_EXECUTION_ID);
+		expect(startedByIdOfCall()).toBeNull();
+		expect(logger.warn).toHaveBeenCalledWith(
+			'Could not find who started the parent execution',
+			expect.objectContaining({ parentExecutionId: 'parent-1' }),
+		);
+	});
+
 	test('Should record the starter of a new execution', async () => {
 		await activeExecutions.addNewRun(executionData, admission);
 
